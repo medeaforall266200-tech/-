@@ -1,11 +1,11 @@
 ; Engine configuration file.
-; ASHGATE: TWIN REALMS — offline PC action-RPG prototype.
+; SHATTERED DUAT (شمس الرماد) — offline PC action-RPG development slice.
 config_version=5
 
 [application]
-config/name="ASHGATE: TWIN REALMS"
-config/description="ASHGATE v0.2 — Offline action-RPG prototype about Kain and the Twin Realms"
-config/version="0.2"
+config/name="SHATTERED DUAT — شمس الرماد"
+config/description="v0.4-egypt-art — offline Egyptian action-RPG art showcase and playable development slice"
+config/version="0.4-egypt-art"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 

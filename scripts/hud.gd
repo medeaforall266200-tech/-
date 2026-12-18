@@ -58,11 +58,11 @@ func _process(delta: float) -> void:
         health_bar.value = game_manager.player.health
         health_text.text = "%d / %d" % [int(game_manager.player.health), int(game_manager.player.max_health)]
     if squad_status_label != null:
-        squad_status_label.text = "حرس Ashgate: %d  •  الأمر: %s" % [game_manager.companions.size(), game_manager.get_squad_order_label()]
+        squad_status_label.text = "حرس سِخت: %d  •  الأمر: %s" % [game_manager.companions.size(), game_manager.get_squad_order_label()]
     if objective_label != null:
         if game_manager.quest_complete:
             objective_label.text = "اكتمل فصل المقدمة"
-            objective_progress.text = "انفتح الطريق نحو Crimson Steppe."
+            objective_progress.text = "انفتح الطريق إلى السهوب القرمزية."
         elif game_manager.kill_count < 3:
             objective_label.text = "اكشف خيانة قائد البوابة"
             objective_progress.text = "حراس الرماد المهزومون: %d من 3" % game_manager.kill_count
@@ -117,13 +117,13 @@ func _build_title_screen() -> void:
     column.alignment = BoxContainer.ALIGNMENT_CENTER
     margin.add_child(column)
 
-    var eyebrow := _make_label("قصة أصلية من عالمَي Ashgate", 20, GOLD, false)
+    var eyebrow := _make_label("حكاية أصلية من عالم الدواتي", 20, GOLD, false)
     eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     column.add_child(eyebrow)
-    var title := _make_label("ASHGATE", 62, TEXT_MAIN, true)
+    var title := _make_label("SHATTERED DUAT", 48, TEXT_MAIN, true)
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     column.add_child(title)
-    var subtitle := _make_label("TWIN REALMS", 36, GOLD, true)
+    var subtitle := _make_label("شمس الرماد", 34, GOLD, true)
     subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     column.add_child(subtitle)
     var rule := ColorRect.new()
@@ -132,7 +132,7 @@ func _build_title_screen() -> void:
     rule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
     column.add_child(rule)
 
-    var story := _make_label("كان Kain يحرس بوابات Ashgate، حتى باع قائده المدينة طلباً للخلود. ابتلع Kain شظية الختم في نصليه؛ صار أسرع وأقوى، لكن الرماد بدأ يلتهم عقله. اعبر البوابة، واكشف خيانة القائد.", 22, TEXT_MAIN, false)
+    var story := _make_label("خان سن-آمون ثغرة سِخت ليحصد شظايا الشمس. ابتلع كاين شظيةً في نصليه؛ فازدادت قوته، وبدأ ضغط الظل يلتهمه. اعبر أطلال البوابة واكشف سرّ الخيانة.", 22, TEXT_MAIN, false)
     story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     story.custom_minimum_size = Vector2(0, 128)
     story.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -178,7 +178,7 @@ func _build_hud() -> void:
     health_column.add_child(health_bar)
     health_text = _make_label("100 / 100", 17, TEXT_MAIN, false)
     health_column.add_child(health_text)
-    squad_status_label = _make_label("حرس Ashgate: 2  •  الأمر: اتبعني", 16, TEXT_MUTED, false)
+    squad_status_label = _make_label("حرس سِخت: 2  •  الأمر: اتبعني", 16, TEXT_MUTED, false)
     health_column.add_child(squad_status_label)
 
     var quest := PanelContainer.new()
@@ -189,7 +189,7 @@ func _build_hud() -> void:
     var quest_column := VBoxContainer.new()
     quest_column.add_theme_constant_override("separation", 7)
     quest.add_child(quest_column)
-    var quest_heading := _make_label("الفصل الأول  •  آثار Ashgate", 21, GOLD, true)
+    var quest_heading := _make_label("الفصل الأول  •  أطلال سِخت", 21, GOLD, true)
     quest_column.add_child(quest_heading)
     objective_label = _make_label("اكشف خيانة قائد البوابة", 20, TEXT_MAIN, true)
     quest_column.add_child(objective_label)
@@ -206,7 +206,7 @@ func _build_hud() -> void:
     var boss_column := VBoxContainer.new()
     boss_column.add_theme_constant_override("separation", 3)
     boss_panel.add_child(boss_column)
-    boss_column.add_child(_make_label("حارس الرماد  •  كاسر الختم", 18, Color("#f0b6a8"), true))
+    boss_column.add_child(_make_label("حارس أطلال سِخت  •  كاسر الختم", 18, Color("#f0b6a8"), true))
     boss_bar = ProgressBar.new()
     boss_bar.custom_minimum_size = Vector2(400, 17)
     boss_bar.max_value = 520.0
@@ -340,7 +340,7 @@ func _build_victory_screen() -> void:
     var title := _make_label("انفتح الطريق إلى العالمين", 38, GOLD, true)
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     column.add_child(title)
-    var story := _make_label("سقط حارس الرماد، لكن أثر الخيانة يقود إلى Crimson Steppe. الشظية في نصلي Kain تزداد نبضاً…\n\nنهاية فصل المقدمة — بقية العالم قيد التطوير", 23, TEXT_MAIN, false)
+    var story := _make_label("سقط كاسر الختم، والطريق يقود إلى السهوب القرمزية. شظية الشمس في نصلي كاين تزداد نبضاً…\n\nنهاية فصل المقدمة — بقية العالم قيد التطوير", 23, TEXT_MAIN, false)
     story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     story.custom_minimum_size = Vector2(0, 140)
     story.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

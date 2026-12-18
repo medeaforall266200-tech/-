@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "game_id": "shattered_duat",
+  "enemies": [
+    {"id": "ba_ghoul", "name_ar": "غول البا", "name_en": "Ba Ghoul", "class": "swarm", "act": 1, "art_profile": "ba_ghoul", "health": 72, "armor": 0, "move_speed": 4.7, "mechanics": ["fast_flank", "bleed_stack_vulnerable"], "silhouette": "lean_hunched_claws"},
+    {"id": "mummified_seal_warden", "name_ar": "حارس الختم المحنّط", "name_en": "Mummified Seal Warden", "class": "armored_elite", "act": 1, "art_profile": "seal_warden", "health": 210, "armor": 100, "move_speed": 2.6, "mechanics": ["telegraphed_aoe", "parry_or_gate_leap_armor_break"], "silhouette": "broad_shield_crown"},
+    {"id": "ka_double", "name_ar": "القرين", "name_en": "Ka-Double", "class": "mythic_hunter", "act": 2, "art_profile": "shadow_double", "health": 180, "armor": 55, "move_speed": 4.1, "mechanics": ["mirrors_last_dash", "curse_pressure", "feint_combo"], "silhouette": "kain_echo_split_outline"},
+    {"id": "drowned_nile_bride", "name_ar": "عروس النيل الغارقة", "name_en": "Drowned Nile Bride", "class": "hazard_controller", "act": 2, "art_profile": "nile_bride", "health": 165, "armor": 28, "move_speed": 1.8, "mechanics": ["water_hazard_pool", "slow_sweep", "dash_timing_test"], "silhouette": "veiled_floating_robe"},
+    {"id": "gatebreaker_warden", "name_ar": "كاسر الختم — حارس الرماد", "name_en": "Gatebreaker, Ash Warden", "class": "act_boss", "act": 1, "art_profile": "ash_gate_boss", "health": 520, "armor": 100, "move_speed": 2.5, "mechanics": ["gate_slam_telegraph", "ember_sweep", "armor_stagger_window", "phase_shift"], "silhouette": "monumental_crowned_warden"},
+    {"id": "sen_amon", "name_ar": "سن-آمون", "name_en": "Sen-Amon", "class": "final_boss", "act": 3, "art_profile": "sun_throne_usurper", "health": 980, "armor": 140, "move_speed": 3.2, "mechanics": ["shifting_arena", "false_sun_echoes", "ending_branch"], "silhouette": "split_sun_crown"}
+  ]
+}

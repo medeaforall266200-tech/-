@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "game_id": "shattered_duat",
+  "premise": "خان القائد سن-آمون ثغرة سِخت ليحصد شظايا الشمس ويصنع خلوداً زائفاً. امتصّ كاين شظية في نصليه؛ منحته سرعة قاتلة ورفع ضغط الظل واللعنة داخله.",
+  "acts": [
+    {"id": "act_1_sekht_ruins", "name_ar": "الفصل الأول — أطلال سِخت", "regions": ["sekht_gate", "ash_camp", "seal_courtyard"], "beats": ["learn_controls", "meet_merit_and_horus_aa", "survive_ba_ghoul_wave", "break_gatebreaker_armor", "find_sun_shard_memory"]},
+    {"id": "act_2_crimson_steppe", "name_ar": "الفصل الثاني — السهوب القرمزية والمستنقعات الغارقة", "regions": ["crimson_steppe", "flooded_marshes", "salt_oasis"], "beats": ["dense_enemy_waves", "caravan_routes", "ka_double_hunt", "drowned_nile_brides", "collect_seal_fragments"]},
+    {"id": "act_3_heart_of_gate", "name_ar": "الفصل الثالث — قلب البوابة", "regions": ["shifting_sun_arena", "heart_of_sekht"], "beats": ["confront_sen_amon", "choose_shard_fate", "unlock_new_game_plus"]}
+  ],
+  "endings": [
+    {"id": "seal_of_balance", "name_ar": "ختم الاتزان", "choice": "melt_shard", "outcome": "يذوب أثر الشظية في ميزان البوابة وتُفتح NG+ بمعدلات أصعب دون فقد العتاد."},
+    {"id": "throne_of_blades", "name_ar": "عرش النصال", "choice": "absorb_shard_fully", "outcome": "يصير كاين خصماً أسطورياً في طور المبارزة الحرة، مع بقاء الحفظ المحلي."}
+  ],
+  "systems": {"offline_save": true, "network_required": false, "pvp": "offline_duel_simulation_and_pk_stance", "destructive_enchanting": false}
+}

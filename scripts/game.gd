@@ -52,7 +52,7 @@ func _process(delta: float) -> void:
         if player.global_position.distance_to(Vector3(0.0, _terrain_height(0.0, -32.0), -32.0)) < 7.0:
             boss_intro_shown = true
             if hud != null:
-                hud.show_message("كاسر الختم يحرس بوابة Ashgate! اكسر درعه ثم اضربه.", 3.5)
+                hud.show_message("كاسر الختم يحرس بوابة سِخت! اكسر درعه ثم اضربه.", 3.5)
 
 func _unhandled_input(event: InputEvent) -> void:
     if event.is_action_pressed("squad_order") and not event.is_echo() and game_started:
@@ -402,7 +402,7 @@ func start_game() -> void:
     get_tree().paused = false
     if hud != null:
         hud.show_hud()
-        hud.show_message("اخرج من المخيم واتجه إلى بوابة Ashgate؛ اهزم الحراس لتفتح ساحة كاسر الختم.", 4.0)
+        hud.show_message("اخرج من المخيم واتجه إلى بوابة سِخت؛ اهزم الحراس لتفتح ساحة كاسر الختم.", 4.0)
 
 func toggle_pause() -> void:
     if not game_started:
@@ -448,7 +448,7 @@ func cycle_squad_order() -> void:
         if is_instance_valid(companion) and not companion.is_queued_for_deletion():
             companion.on_order_changed(squad_order)
     if hud != null:
-        hud.show_message("أمر حرس Ashgate: %s" % SQUAD_ORDER_LABELS[squad_order], 2.0)
+        hud.show_message("أمر حرس سِخت: %s" % SQUAD_ORDER_LABELS[squad_order], 2.0)
 
 func get_squad_order_label() -> String:
     return SQUAD_ORDER_LABELS[squad_order]
@@ -456,7 +456,7 @@ func get_squad_order_label() -> String:
 func register_companion_killed(companion: CharacterBody3D) -> void:
     companions.erase(companion)
     if hud != null:
-        hud.show_message("سقط أحد حراس Ashgate؛ غيّر أمرك واضبط موقعك.", 2.5)
+        hud.show_message("سقط أحد حراس سِخت؛ غيّر أمرك واضبط موقعك.", 2.5)
 
 func register_enemy_killed(enemy: Node3D, is_boss: bool) -> void:
     enemies.erase(enemy)
@@ -470,7 +470,7 @@ func register_enemy_killed(enemy: Node3D, is_boss: bool) -> void:
         if kill_count < 3:
             hud.show_message("تم تطهير الطريق (%d/3)." % kill_count, 2.3)
         else:
-            hud.show_message("الطريق مفتوح. تقدّم إلى بوابة Ashgate وواجه كاسر الختم.", 4.0)
+            hud.show_message("الطريق مفتوح. تقدّم إلى بوابة سِخت وواجه كاسر الختم.", 4.0)
 
 func update_quest_completion() -> void:
     if not game_started or quest_complete or player == null:

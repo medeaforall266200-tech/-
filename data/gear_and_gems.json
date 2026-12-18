@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "game_id": "shattered_duat",
+  "enchanting": {
+    "levels": {"min": 0, "max": 12},
+    "safe_level": 3,
+    "protection_item_id": "seal_stone",
+    "failure_policy": "no_item_destruction",
+    "without_seal_stone": {"level_loss": "may_drop_one_level_above_safe_level", "item_destroyed": false},
+    "with_seal_stone": {"level_loss": false, "item_destroyed": false},
+    "materials_by_target_level": [
+      {"target_level": 1, "sun_iron": 1, "seal_dust": 1},
+      {"target_level": 2, "sun_iron": 2, "seal_dust": 1},
+      {"target_level": 3, "sun_iron": 3, "seal_dust": 2},
+      {"target_level": 4, "sun_iron": 4, "seal_dust": 2, "seal_stone": 1},
+      {"target_level": 5, "sun_iron": 5, "seal_dust": 3, "seal_stone": 1},
+      {"target_level": 6, "sun_iron": 6, "seal_dust": 3, "seal_stone": 1},
+      {"target_level": 7, "sun_iron": 7, "seal_dust": 4, "seal_stone": 1},
+      {"target_level": 8, "sun_iron": 8, "seal_dust": 4, "seal_stone": 1},
+      {"target_level": 9, "sun_iron": 9, "seal_dust": 5, "seal_stone": 2},
+      {"target_level": 10, "sun_iron": 10, "seal_dust": 5, "seal_stone": 2},
+      {"target_level": 11, "sun_iron": 11, "seal_dust": 6, "seal_stone": 2},
+      {"target_level": 12, "sun_iron": 12, "seal_dust": 6, "seal_stone": 3}
+    ]
+  },
+  "socket_rules": {
+    "slots": ["weapon", "chest", "amulet", "ring"],
+    "socket_count_by_rarity": {"worn": 0, "tempered": 1, "relic": 2, "sun_sealed": 3},
+    "gem_removal_item_id": "prism_tongs",
+    "removal_preserves_gem": true
+  },
+  "items": [
+    {"id": "seal_stone", "name_ar": "حجر الختم", "type": "enchant_protection", "stackable": true, "destroy_on_use": true, "description_ar": "يحمي مستوى التعزيز من الهبوط؛ لا يُدمّر العتاد في أي حالة."},
+    {"id": "sun_iron", "name_ar": "حديد الشمس", "type": "enchant_material", "stackable": true},
+    {"id": "seal_dust", "name_ar": "غبار الختم", "type": "enchant_material", "stackable": true},
+    {"id": "prism_tongs", "name_ar": "ملقط المنشور", "type": "socket_tool", "stackable": true, "preserves_gem": true}
+  ],
+  "gems": [
+    {"id": "crimson_ruby", "name_ar": "ياقوت قرمزي", "color": "#b93442", "tier": 1, "effects": {"attack_power": 4}},
+    {"id": "copper_agate", "name_ar": "عقيق نحاسي", "color": "#c9794d", "tier": 1, "effects": {"armor_break": 3}},
+    {"id": "blue_sapphire", "name_ar": "ياقوت أزرق", "color": "#477fba", "tier": 1, "effects": {"ability_haste": 2}},
+    {"id": "river_emerald", "name_ar": "زمرد النهر", "color": "#3d9876", "tier": 1, "effects": {"max_health": 12}},
+    {"id": "shard_gem", "name_ar": "جوهرة الشظية", "color": "#f08b58", "tier": 1, "unique": true, "effects": {"shadow_resistance": 4, "gate_leap_range": 0.25}}
+  ],
+  "fusion": {
+    "same_gem_required": true,
+    "minimum_inputs": 3,
+    "failure_consumes_gems": false,
+    "recipes": [
+      {"id": "ruby_fusion_t2", "inputs": {"crimson_ruby": 3}, "output": {"crimson_ruby": 1, "tier": 2}, "cost": {"seal_dust": 2}},
+      {"id": "agate_fusion_t2", "inputs": {"copper_agate": 3}, "output": {"copper_agate": 1, "tier": 2}, "cost": {"seal_dust": 2}},
+      {"id": "sapphire_fusion_t2", "inputs": {"blue_sapphire": 3}, "output": {"blue_sapphire": 1, "tier": 2}, "cost": {"seal_dust": 2}},
+      {"id": "emerald_fusion_t2", "inputs": {"river_emerald": 3}, "output": {"river_emerald": 1, "tier": 2}, "cost": {"seal_dust": 2}}
+    ]
+  },
+  "stances": {
+    "raid_pk": {"name_ar": "الغارة / المبارزة المفتوحة", "crowd_damage_multiplier": 1.15, "loot_bonus": 0.08, "ability_haste": 0},
+    "arena_duel": {"name_ar": "حلبة المبارزة", "crowd_damage_multiplier": 0.92, "loot_bonus": 0, "ability_haste": 12, "dash_cooldown_multiplier": 0.82, "armor_break_multiplier": 1.18}
+  }
+}

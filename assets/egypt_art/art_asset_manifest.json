@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "pass_id": "v0.4-egypt-art",
+  "game_id": "shattered_duat",
+  "rendering": {
+    "engine": "Godot 4.7.2",
+    "renderer": "gl_compatibility",
+    "source": "CC0_GLTF_assets_with_procedural_fallback",
+    "internet_required": false,
+    "paid_api_required": false
+  },
+  "swap_contract": {
+    "controller_root_is_visual_free": true,
+    "default_anchor_node": "GLB_Swap_Anchor",
+    "swap_script": "res://scripts/art/visual_swap_slot.gd",
+    "animation_policy": "controller states stay independent of imported animation names",
+    "socket_names": ["Socket_Weapon_L", "Socket_Weapon_R", "Socket_Gem_01", "Socket_Gem_02", "Socket_Gem_03"]
+  },
+  "palette": "res://assets/egypt_art/palette.json",
+  "materials": [
+    "res://assets/egypt_art/materials/obsidian.tres",
+    "res://assets/egypt_art/materials/sun_copper.tres",
+    "res://assets/egypt_art/materials/sun_shard.tres",
+    "res://assets/egypt_art/materials/crimson_cloth.tres",
+    "res://assets/egypt_art/materials/linen.tres",
+    "res://assets/egypt_art/materials/lapis.tres",
+    "res://assets/egypt_art/materials/slate_floor_pbr.tres",
+    "res://assets/egypt_art/materials/rock063_pbr.tres"
+  ],
+  "assets": [
+    {"id": "kain_visual", "factory_method": "EgyptArtFactory.build_kain", "model_path": "res://assets/models/characters/kain_sekht.glb", "source": "System G6 / Qoma", "license": "CC0", "anchor": "GLB_Swap_Anchor", "features": ["rigged_body", "idle_run_jump_dual_wield_actions", "dual_khopesh_blades", "sun_shard_chest", "socket_gems", "verlet_scarf"]},
+    {"id": "humanoid_male_base", "model_path": "res://assets/models/characters/human_male_npc.glb", "source": "System G6 / Qoma", "license": "CC0", "features": ["rigged_body", "idle_run_jump_dual_wield_actions"]},
+    {"id": "humanoid_female_base", "model_path": "res://assets/models/characters/human_female_npc.glb", "source": "System G6 / Qoma", "license": "CC0", "features": ["rigged_body", "idle_run_jump_dual_wield_actions"]},
+    {"id": "humanoid_female_robe", "model_path": "res://assets/models/characters/human_female_robe.glb", "source": "System G6 / Qoma", "license": "CC0", "features": ["rigged_body", "robe_mesh", "idle_run_jump_dual_wield_actions"]},
+    {"id": "merit_scribe", "factory_method": "EgyptArtFactory.build_npc", "profile": "scribe_papyrus", "model_path": "res://assets/models/characters/human_female_npc.glb"},
+    {"id": "horus_aa_smith", "factory_method": "EgyptArtFactory.build_npc", "profile": "blind_forge_smith", "model_path": "res://assets/models/characters/human_male_npc.glb"},
+    {"id": "nefret_gem_trader", "factory_method": "EgyptArtFactory.build_npc", "profile": "oasis_gem_merchant", "model_path": "res://assets/models/characters/human_female_npc.glb"},
+    {"id": "broken_sphinx", "factory_method": "EgyptArtFactory.build_npc", "profile": "broken_basalt_sphinx", "source": "local procedural fallback"},
+    {"id": "seba_navigator", "factory_method": "EgyptArtFactory.build_npc", "profile": "ghost_caravan_navigator", "model_path": "res://assets/models/characters/human_male_npc.glb"},
+    {"id": "izi_mut_priestess", "factory_method": "EgyptArtFactory.build_npc", "profile": "balance_priestess", "model_path": "res://assets/models/characters/human_female_npc.glb"},
+    {"id": "ba_ghoul", "factory_method": "EgyptArtFactory.build_enemy", "profile": "ba_ghoul", "model_path": "res://assets/models/characters/human_male_npc.glb"},
+    {"id": "mummified_seal_warden", "factory_method": "EgyptArtFactory.build_enemy", "profile": "seal_warden", "model_path": "res://assets/models/characters/human_male_npc.glb"},
+    {"id": "ka_double", "factory_method": "EgyptArtFactory.build_enemy", "profile": "shadow_double", "model_path": "res://assets/models/characters/human_male_npc.glb"},
+    {"id": "nile_bride", "factory_method": "EgyptArtFactory.build_enemy", "profile": "nile_bride", "model_path": "res://assets/models/characters/human_female_robe.glb"},
+    {"id": "ash_gate_boss", "factory_method": "EgyptArtFactory.build_boss", "profile": "ash_gate_boss", "model_path": "res://assets/models/characters/human_male_npc.glb"},
+    {"id": "sen_amon", "factory_method": "EgyptArtFactory.build_enemy", "profile": "sun_throne_usurper", "model_path": "res://assets/models/characters/human_male_npc.glb"},
+    {"id": "ruin_arch_01", "model_path": "res://assets/models/ruins/ruin_arch_01.glb", "source": "Ron Kapaun / 3 Tier Digital Studios", "license": "CC0"},
+    {"id": "temple_ruin_01", "model_path": "res://assets/models/ruins/temple_ruin_01.glb", "source": "Ron Kapaun / 3 Tier Digital Studios", "license": "CC0"},
+    {"id": "ruin_wall_segment_01", "model_path": "res://assets/models/ruins/ruin_wall_segment_01.glb", "source": "Ron Kapaun / 3 Tier Digital Studios", "license": "CC0"},
+    {"id": "slate_floor_pbr", "material": "res://assets/egypt_art/materials/slate_floor_pbr.tres", "source": "Dimitrios Savva / Poly Haven", "license": "CC0"},
+    {"id": "rock063_pbr", "material": "res://assets/egypt_art/materials/rock063_pbr.tres", "source": "AmbientCG", "license": "CC0"},
+    {"id": "slash_jab_big", "path": "res://assets/vfx/slash_jab_big.png", "source": "MetaShinryu / OpenGameArt", "license": "CC0"},
+    {"id": "slash_leap_big", "path": "res://assets/vfx/slash_leap_big.png", "source": "MetaShinryu / OpenGameArt", "license": "CC0"},
+    {"id": "combat_swing", "path": "res://assets/audio/combat_swing.wav", "source": "Tuomo Untinen / OpenGameArt", "license": "CC-BY 3.0"},
+    {"id": "combat_hit", "path": "res://assets/audio/combat_hit.wav", "source": "Tuomo Untinen / OpenGameArt", "license": "CC-BY 3.0"},
+    {"id": "darkness_spell", "path": "res://assets/audio/spell_darkness.wav", "source": "Tuomo Untinen / OpenGameArt", "license": "CC-BY 3.0"},
+    {"id": "teleport_spell", "path": "res://assets/audio/spell_teleport.wav", "source": "Tuomo Untinen / OpenGameArt", "license": "CC-BY 3.0"},
+    {"id": "sekht_gate_ruins", "factory_method": "ArtShowcase._build_sekht_gate", "features": ["imported_3td_ruin_arch", "temple_backdrop", "wall_segments", "broken_obsidian_pylons", "sun_disk", "seal_cracks", "copper_point_lights"]}
+  ]
+}

@@ -49,7 +49,7 @@ func _ready() -> void:
     _play_animation("idle")
 
 func _load_model() -> void:
-    # The legacy revenant remains only a temporary stand-in until the Ashbound asset is supplied.
+    # Legacy meshes remain temporary stand-ins until production GLB assets are supplied.
     var candidates := [
         "res://assets/creatures/ashbound_gatebreaker_animated.glb",
         "res://assets/creatures/ashbound_gatebreaker_rigged.glb",
@@ -64,7 +64,7 @@ func _load_model() -> void:
             if packed != null:
                 visual_root = packed.instantiate() as Node3D
                 if visual_root != null:
-                    visual_root.name = "AshgateGatebreakerModel" if path.contains("ashbound_") else "AshboundVisualPlaceholder"
+                    visual_root.name = "SekhtGatebreakerModel" if path.contains("ashbound_") else "AshboundVisualPlaceholder"
                     var uses_new_asset: bool = path.contains("ashbound_")
                     var visual_scale := 1.0 if uses_new_asset and is_boss else (0.78 if uses_new_asset else (2.45 if is_boss else 1.8))
                     visual_root.scale = Vector3.ONE * visual_scale
@@ -88,7 +88,7 @@ func _load_model() -> void:
 
 func _create_telegraph() -> void:
     telegraph_marker = MeshInstance3D.new()
-    telegraph_marker.name = "AshgateBossAttackTelegraph"
+    telegraph_marker.name = "SekhtBossAttackTelegraph"
     var ring := CylinderMesh.new()
     ring.top_radius = 3.35
     ring.bottom_radius = 3.35
@@ -246,7 +246,7 @@ func _execute_boss_strike() -> void:
 
 func _notify_target_hit(combat_target: CharacterBody3D) -> void:
     if game_manager.hud != null:
-        var warning := "خد بالك — اتعرضت لهجوم!" if combat_target == player else "حارس Ashgate صدّ ضربة عنك."
+        var warning := "خد بالك — اتعرضت لهجوم!" if combat_target == player else "حارس سِخت صدّ ضربة عنك."
         game_manager.hud.show_message(warning, 1.0)
 
 func _get_combat_target() -> CharacterBody3D:
