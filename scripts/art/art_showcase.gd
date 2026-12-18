@@ -1,0 +1,411 @@
+extends Node3D
+
+const FACTORY = preload("res://scripts/art/egypt_art_factory.gd")
+const FONT_REGULAR = preload("res://assets/ui/NotoNaskhArabic-Regular.ttf")
+const FONT_BOLD = preload("res://assets/ui/NotoNaskhArabic-Bold.ttf")
+const OBSIDIAN: StandardMaterial3D = preload("res://assets/egypt_art/materials/obsidian.tres")
+const COPPER: StandardMaterial3D = preload("res://assets/egypt_art/materials/sun_copper.tres")
+const SHARD: StandardMaterial3D = preload("res://assets/egypt_art/materials/sun_shard.tres")
+const LINEN: StandardMaterial3D = preload("res://assets/egypt_art/materials/linen.tres")
+const LAPIS: StandardMaterial3D = preload("res://assets/egypt_art/materials/lapis.tres")
+const SLATE_FLOOR_PBR: StandardMaterial3D = preload("res://assets/egypt_art/materials/slate_floor_pbr.tres")
+const ROCK063_PBR: StandardMaterial3D = preload("res://assets/egypt_art/materials/rock063_pbr.tres")
+
+var stage_root: Node3D
+var showcase_camera: Camera3D
+var npc_records: Array = []
+var enemy_records: Array = []
+var preview_swing: AudioStreamPlayer
+var preview_magic: AudioStreamPlayer
+
+func _ready() -> void:
+    name = "SHATTERED_DUAT_Art_Showcase_v0_4"
+    _load_catalogs()
+    _build_environment()
+    _build_stage()
+    _build_sekht_gate()
+    _populate_gallery()
+    _build_camera()
+    _build_overlay()
+    _build_audio_preview()
+
+func _load_catalogs() -> void:
+    var npc_data := _read_json("res://data/lore_npcs.json")
+    var enemy_data := _read_json("res://data/enemy_roster.json")
+    npc_records = npc_data.get("npcs", [])
+    enemy_records = enemy_data.get("enemies", [])
+
+func _read_json(path: String) -> Dictionary:
+    if not FileAccess.file_exists(path):
+        push_warning("Showcase data file is missing: " + path)
+        return {}
+    var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
+    return parsed if parsed is Dictionary else {}
+
+func _build_environment() -> void:
+    var world_env := WorldEnvironment.new()
+    world_env.name = "ShamsAlRamadEnvironment"
+    var environment := Environment.new()
+    environment.background_mode = Environment.BG_SKY
+    var sky := Sky.new()
+    var sky_material := ProceduralSkyMaterial.new()
+    sky_material.sky_top_color = Color("#090d16")
+    sky_material.sky_horizon_color = Color("#20171d")
+    sky_material.ground_bottom_color = Color("#111216")
+    sky_material.ground_horizon_color = Color("#272124")
+    sky_material.sun_angle_max = 24.0
+    sky.sky_material = sky_material
+    environment.sky = sky
+    environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    environment.ambient_light_color = Color("#635d69")
+    environment.ambient_light_energy = 0.28
+    environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    environment.fog_enabled = true
+    environment.fog_mode = Environment.FOG_MODE_DEPTH
+    environment.fog_light_color = Color("#21191f")
+    environment.fog_density = 0.006
+    environment.fog_depth_begin = 18.0
+    environment.fog_depth_end = 88.0
+    environment.fog_depth_curve = 1.2
+    environment.glow_enabled = true
+    environment.glow_intensity = 0.28
+    world_env.environment = environment
+    add_child(world_env)
+
+    var key_light := DirectionalLight3D.new()
+    key_light.name = "SunAshRim"
+    key_light.rotation_degrees = Vector3(-38.0, -28.0, 0.0)
+    key_light.light_color = Color("#e6a277")
+    key_light.light_energy = 0.78
+    key_light.shadow_enabled = true
+    key_light.directional_shadow_max_distance = 48.0
+    add_child(key_light)
+    var fill := DirectionalLight3D.new()
+    fill.name = "LapisFill"
+    fill.rotation_degrees = Vector3(26.0, 143.0, 0.0)
+    fill.light_color = Color("#869abd")
+    fill.light_energy = 0.14
+    add_child(fill)
+
+func _build_stage() -> void:
+    stage_root = Node3D.new()
+    stage_root.name = "SekhtArtStage"
+    add_child(stage_root)
+    var foundation := BoxMesh.new()
+    foundation.size = Vector3(29.0, 0.42, 18.0)
+    _mesh(stage_root, "ObsidianShowcaseFoundation", foundation, Vector3(0.0, -0.27, -0.7), OBSIDIAN)
+    var tile_materials: Array[Material] = [SLATE_FLOOR_PBR, _material(Color("#181a21"), 0.92), _material(Color("#252125"), 0.85, Color("#301518"), 0.04)]
+    for z_index in range(9):
+        for x_index in range(15):
+            var tile := BoxMesh.new()
+            tile.size = Vector3(1.88, 0.05, 1.88)
+            var x := -13.2 + float(x_index) * 1.88
+            var z := -8.25 + float(z_index) * 1.88
+            var tile_index := (x_index * 7 + z_index * 3) % tile_materials.size()
+            _mesh(stage_root, "CrackedSekhtFloorTile", tile, Vector3(x, -0.035, z), tile_materials[tile_index])
+    var seam_mat := _material(Color("#7f3738"), 0.38, Color("#bd4a43"), 0.62)
+    for crack_index in range(18):
+        var crack := BoxMesh.new()
+        crack.size = Vector3(0.045, 0.018, 1.1 + float(crack_index % 4) * 0.35)
+        var x := -12.0 + float((crack_index * 13) % 24)
+        var z := -7.0 + float((crack_index * 5) % 13)
+        var node := _mesh(stage_root, "SunSealFloorFracture", crack, Vector3(x, 0.002, z), seam_mat)
+        node.rotation.y = float(crack_index % 5) * 0.18 - 0.36
+
+    for side in [-1.0, 1.0]:
+        var border := BoxMesh.new()
+        border.size = Vector3(0.11, 0.08, 14.0)
+        _mesh(stage_root, "CopperFloorInlay", border, Vector3(side * 13.8, 0.03, -0.7), COPPER)
+
+func _build_sekht_gate() -> void:
+    var gate := Node3D.new()
+    gate.name = "BrokenSekhtGate"
+    stage_root.add_child(gate)
+    _add_environment_model(gate, "res://assets/models/ruins/ruin_arch_01.glb", "Imported_RuinArch_CC0", Vector3(0.0, 0.0, -7.3), 0.82, 0.0)
+    _add_environment_model(stage_root, "res://assets/models/ruins/temple_ruin_01.glb", "Imported_TempleBackdrop_CC0", Vector3(0.0, 0.0, -15.4), 0.44, 0.0)
+    _add_environment_model(stage_root, "res://assets/models/ruins/ruin_wall_segment_01.glb", "Imported_WestWall_CC0", Vector3(-11.3, 0.0, -6.2), 0.32, -0.08)
+    _add_environment_model(stage_root, "res://assets/models/ruins/ruin_wall_segment_01.glb", "Imported_EastWall_CC0", Vector3(11.3, 0.0, -6.2), 0.32, PI + 0.08)
+    for side in [-1.0, 1.0]:
+        var pillar := FACTORY.build_gate_prop()
+        pillar.position = Vector3(side * 5.9, 0.0, -6.2)
+        pillar.rotation.y = side * 0.045
+        gate.add_child(pillar)
+        var lamp := OmniLight3D.new()
+        lamp.position = Vector3(side * 5.9, 5.4, -5.7)
+        lamp.light_color = Color("#f07756") if side < 0.0 else Color("#d79a57")
+        lamp.light_energy = 2.0
+        lamp.omni_range = 15.0
+        lamp.shadow_enabled = false
+        gate.add_child(lamp)
+        var ember := SphereMesh.new()
+        ember.radius = 0.2
+        ember.height = 0.38
+        var ember_mat := _material(Color("#ff9a60"), 0.22, Color("#fb4b3d"), 1.7)
+        _mesh(gate, "PylonSunEmber", ember, Vector3(side * 5.9, 5.4, -5.7), ember_mat)
+
+    var lintel_left := BoxMesh.new()
+    lintel_left.size = Vector3(5.7, 0.78, 1.1)
+    _mesh(gate, "BrokenGateLintel_Left", lintel_left, Vector3(-2.75, 5.75, -6.15), OBSIDIAN)
+    var lintel_trim_left := BoxMesh.new()
+    lintel_trim_left.size = Vector3(4.8, 0.075, 0.055)
+    _mesh(gate, "CopperLintelInlay_Left", lintel_trim_left, Vector3(-2.75, 5.47, -5.58), COPPER)
+    var lintel_right := BoxMesh.new()
+    lintel_right.size = Vector3(4.1, 0.72, 1.0)
+    var right_lintel_node := _mesh(gate, "BrokenGateLintel_Right", lintel_right, Vector3(3.55, 5.92, -6.15), OBSIDIAN)
+    right_lintel_node.rotation.z = -0.08
+    var lintel_trim_right := BoxMesh.new()
+    lintel_trim_right.size = Vector3(3.35, 0.07, 0.055)
+    var trim_right_node := _mesh(gate, "CopperLintelInlay_Right", lintel_trim_right, Vector3(3.45, 5.66, -5.62), COPPER)
+    trim_right_node.rotation.z = -0.08
+
+    var solar_ring := TorusMesh.new()
+    solar_ring.inner_radius = 2.18
+    solar_ring.outer_radius = 2.37
+    solar_ring.rings = 64
+    solar_ring.ring_segments = 10
+    var ring_node := _mesh(gate, "BrokenSunSealHalo", solar_ring, Vector3(0.0, 4.25, -7.0), _material(Color("#a9473c"), 0.26, Color("#f05b45"), 1.1))
+    ring_node.scale = Vector3(1.0, 1.0, 1.0)
+    var inner_sun := PrismMesh.new()
+    inner_sun.size = Vector3(0.74, 1.35, 0.28)
+    _mesh(gate, "SunShardObelisk", inner_sun, Vector3(0.0, 4.25, -6.9), SHARD)
+    for index in range(9):
+        var glyph := BoxMesh.new()
+        glyph.size = Vector3(0.08, 0.52 + float(index % 3) * 0.15, 0.055)
+        var x := -3.9 + float(index) * 0.97
+        var glyph_node := _mesh(gate, "CarvedSealGlyph", glyph, Vector3(x, 2.65 + float(index % 2) * 0.12, -5.52), SHARD)
+        glyph_node.rotation.z = -0.2 if index % 2 == 0 else 0.16
+
+    var rubble_material: Array[Material] = [OBSIDIAN, _material(Color("#3c3336"), 0.88), _material(Color("#51413b"), 0.72, Color("#5a242a"), 0.15)]
+    for index in range(28):
+        var chunk := PrismMesh.new()
+        chunk.size = Vector3(0.35 + float(index % 4) * 0.12, 0.25 + float(index % 3) * 0.15, 0.45 + float(index % 5) * 0.11)
+        var x := -7.3 + float((index * 11) % 15)
+        var z := -6.8 + float((index * 7) % 5) * 0.38
+        var piece := _mesh(gate, "FallenGateRubble", chunk, Vector3(x, 0.12, z), rubble_material[index % rubble_material.size()])
+        piece.rotation.y = float(index) * 0.47
+
+func _populate_gallery() -> void:
+    var npc_start_x := -10.5
+    var npc_spacing := 1.72
+    for index in range(npc_records.size()):
+        var profile: Dictionary = npc_records[index]
+        var npc := FACTORY.build_npc(profile)
+        npc.position = Vector3(npc_start_x + float(index) * npc_spacing, 0.0, 0.7)
+        npc.scale = Vector3.ONE * (0.64 if str(profile.get("role", "")) == "combat_tutor" else 0.7)
+        npc.rotation.y = -0.08
+        stage_root.add_child(npc)
+        _add_nameplate(npc, str(profile.get("name_ar", profile.get("name_en", "NPC"))), Color("#e7cb9c"))
+
+    var kain := FACTORY.build_kain()
+    kain.name = "KainHeroShowcase_DecoupledVisualRoot"
+    kain.position = Vector3(0.0, 0.0, 1.65)
+    kain.scale = Vector3.ONE * 1.24
+    stage_root.add_child(kain)
+    _add_nameplate(kain, "كاين  •  نصل البوابتين", Color("#ffbd83"), 2.52)
+    _add_slash_preview(kain, "res://assets/vfx/slash_jab_big.png", "JabSlash_CC0", Vector3(0.95, 1.35, 0.4), Color("#ffb278"))
+
+    for index in range(enemy_records.size()):
+        var profile: Dictionary = enemy_records[index]
+        var art_profile := str(profile.get("art_profile", ""))
+        if art_profile == "sun_throne_usurper":
+            continue
+        var enemy := FACTORY.build_boss(profile) if art_profile == "ash_gate_boss" else FACTORY.build_enemy(profile)
+        var enemy_x := 3.0 + float(index) * 2.05
+        enemy.position = Vector3(enemy_x, 0.0, 0.35)
+        enemy.scale = Vector3.ONE * (1.14 if art_profile == "ash_gate_boss" else 0.76)
+        enemy.rotation.y = 0.06
+        stage_root.add_child(enemy)
+        _add_nameplate(enemy, str(profile.get("name_ar", profile.get("name_en", "Enemy"))), Color("#e8a69a"), 2.36)
+
+    var sen_amon_profile := {"id": "sen_amon", "art_profile": "sun_throne_usurper"}
+    var usurper := FACTORY.build_enemy(sen_amon_profile)
+    usurper.position = Vector3(12.8, 0.0, -2.8)
+    usurper.scale = Vector3.ONE * 0.95
+    stage_root.add_child(usurper)
+    _add_nameplate(usurper, "سن-آمون  •  ظل العرش", Color("#ff866b"), 2.55)
+
+    var sphinx_altar := Node3D.new()
+    sphinx_altar.name = "CombatTutorMarker"
+    sphinx_altar.position = Vector3(-1.65, 0.0, -3.0)
+    stage_root.add_child(sphinx_altar)
+    var training_ring := TorusMesh.new()
+    training_ring.inner_radius = 0.78
+    training_ring.outer_radius = 0.84
+    training_ring.rings = 32
+    training_ring.ring_segments = 8
+    var training_ring_node := _mesh(sphinx_altar, "TrainingSealRing", training_ring, Vector3(0.0, 0.07, 0.0), COPPER)
+    training_ring_node.rotation.x = PI * 0.5
+
+func _build_camera() -> void:
+    showcase_camera = Camera3D.new()
+    showcase_camera.name = "ArtShowcaseIsometricCamera"
+    showcase_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+    showcase_camera.size = 16.5
+    showcase_camera.position = Vector3(0.0, 12.7, 22.5)
+    showcase_camera.current = true
+    add_child(showcase_camera)
+    showcase_camera.look_at(Vector3(0.0, 2.25, -0.8), Vector3.UP)
+
+func _build_overlay() -> void:
+    var layer := CanvasLayer.new()
+    layer.name = "ArtShowcaseHud"
+    add_child(layer)
+    var canvas := Control.new()
+    canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    layer.add_child(canvas)
+
+    var title_panel := PanelContainer.new()
+    title_panel.position = Vector2(382.0, 20.0)
+    title_panel.size = Vector2(836.0, 94.0)
+    title_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.025, 0.035, 0.055, 0.87), Color("#b66a4c"), 13))
+    canvas.add_child(title_panel)
+    var title_stack := VBoxContainer.new()
+    title_stack.alignment = BoxContainer.ALIGNMENT_CENTER
+    title_stack.add_theme_constant_override("separation", 1)
+    title_panel.add_child(title_stack)
+    var title := _make_label("SHATTERED DUAT", 34, Color("#f3e6d0"), true)
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title_stack.add_child(title)
+    var subtitle := _make_label("شمس الرماد  •  v0.4-egypt-art  •  نماذج CC0 وPBR  •  F6 صوت الضربة / F7 السحر", 17, Color("#d9a574"), false)
+    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title_stack.add_child(subtitle)
+
+    _add_info_panel(canvas, Vector2(24.0, 756.0), Vector2(485.0, 120.0), "NPCs  •  شخصيات المخيم", "مِريت  خرائط/مهام  •  حورس-عـا  تعزيز العتاد\nنِفرت-إم-حت  الجواهر  •  أبو الهول  تدريب\nسِبا  بوابات السفر  •  إيزي-موت  النهايات", Color("#dfc49b"))
+    _add_info_panel(canvas, Vector2(534.0, 756.0), Vector2(520.0, 120.0), "كاين  •  البطل", "نصلان خطّافان  •  شظية الشمس في الصدر\nدرع مقسّم وفتحات جواهر  •  وشاح Verlet\nGLB rigged مستقل عن المتحكّم والاصطدام", Color("#f0a875"))
+    _add_info_panel(canvas, Vector2(1079.0, 756.0), Vector2(497.0, 120.0), "خصوم سِخت  •  أصداء الفصول", "غول البا  •  حارس الختم المحنّط  •  القرين\nعروس النيل الغارقة  •  كاسر الختم\nسن-آمون  •  زعيم القلب في الفصول اللاحقة", Color("#e79b91"))
+
+func _add_environment_model(parent: Node3D, path: String, node_name: String, position_value: Vector3, uniform_scale: float, yaw: float) -> void:
+    if not ResourceLoader.exists(path):
+        push_warning("Showcase model is missing: " + path)
+        return
+    var packed_model := ResourceLoader.load(path) as PackedScene
+    if packed_model == null:
+        push_warning("Showcase model could not be loaded: " + path)
+        return
+    var model := packed_model.instantiate() as Node3D
+    if model == null:
+        push_warning("Showcase model root is not Node3D: " + path)
+        return
+    model.name = node_name
+    model.position = position_value
+    model.rotation.y = yaw
+    model.scale = Vector3.ONE * uniform_scale
+    _apply_ruin_material_tint(model)
+    parent.add_child(model)
+
+func _apply_ruin_material_tint(model: Node3D) -> void:
+    var shade := Color(0.38, 0.35, 0.38, 1.0)
+    for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
+        var mesh_instance := mesh_node as MeshInstance3D
+        if mesh_instance == null or mesh_instance.mesh == null:
+            continue
+        for surface_index in range(mesh_instance.mesh.get_surface_count()):
+            var source_material := mesh_instance.mesh.surface_get_material(surface_index)
+            if source_material is StandardMaterial3D:
+                var tinted := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+                tinted.albedo_color = tinted.albedo_color * shade
+                tinted.roughness = maxf(tinted.roughness, 0.72)
+                mesh_instance.set_surface_override_material(surface_index, tinted)
+            else:
+                mesh_instance.set_surface_override_material(surface_index, OBSIDIAN)
+
+func _add_slash_preview(parent: Node3D, texture_path: String, node_name: String, position_value: Vector3, tint: Color) -> void:
+    var slash := Sprite3D.new()
+    slash.name = node_name
+    slash.texture = ResourceLoader.load(texture_path) as Texture2D
+    slash.pixel_size = 0.0026
+    slash.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    slash.no_depth_test = true
+    slash.modulate = tint
+    slash.position = position_value
+    parent.add_child(slash)
+
+func _build_audio_preview() -> void:
+    preview_swing = AudioStreamPlayer.new()
+    preview_swing.name = "PreviewAudio_CombatSwing"
+    preview_swing.stream = ResourceLoader.load("res://assets/audio/combat_swing.wav") as AudioStream
+    add_child(preview_swing)
+    preview_magic = AudioStreamPlayer.new()
+    preview_magic.name = "PreviewAudio_DarknessSpell"
+    preview_magic.stream = ResourceLoader.load("res://assets/audio/spell_darkness.wav") as AudioStream
+    add_child(preview_magic)
+
+func _input(event: InputEvent) -> void:
+    if not event is InputEventKey or not event.pressed or event.echo:
+        return
+    if event.keycode == KEY_F6 and preview_swing != null:
+        preview_swing.play()
+    elif event.keycode == KEY_F7 and preview_magic != null:
+        preview_magic.play()
+
+func _add_nameplate(target: Node3D, text_value: String, tint: Color, height: float = 2.27) -> void:
+    var label := Label3D.new()
+    label.name = "ArtNameplate"
+    label.text = text_value
+    label.font = FONT_BOLD
+    label.font_size = 32
+    label.pixel_size = 0.008
+    label.outline_size = 7
+    label.outline_modulate = Color(0.025, 0.025, 0.035, 0.95)
+    label.modulate = tint
+    label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    label.no_depth_test = true
+    label.position = Vector3(0.0, height, 0.0)
+    target.add_child(label)
+
+func _add_info_panel(parent: Control, at: Vector2, dimensions: Vector2, heading: String, content: String, tint: Color) -> void:
+    var panel := PanelContainer.new()
+    panel.position = at
+    panel.size = dimensions
+    panel.add_theme_stylebox_override("panel", _panel_style(Color(0.025, 0.035, 0.052, 0.91), Color(tint.r, tint.g, tint.b, 0.58), 10))
+    parent.add_child(panel)
+    var column := VBoxContainer.new()
+    column.add_theme_constant_override("separation", 3)
+    panel.add_child(column)
+    column.add_child(_make_label(heading, 18, tint, true))
+    var body := _make_label(content, 14, Color("#ded8ce"), false)
+    body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    column.add_child(body)
+
+func _make_label(text_value: String, font_size: int, color: Color, bold: bool) -> Label:
+    var label := Label.new()
+    label.text = text_value
+    label.add_theme_font_override("font", FONT_BOLD if bold else FONT_REGULAR)
+    label.add_theme_font_size_override("font_size", font_size)
+    label.add_theme_color_override("font_color", color)
+    label.add_theme_color_override("font_shadow_color", Color(0.01, 0.015, 0.025, 0.84))
+    label.add_theme_constant_override("shadow_offset_x", 1)
+    label.add_theme_constant_override("shadow_offset_y", 2)
+    return label
+
+func _panel_style(background: Color, border: Color, radius: int) -> StyleBoxFlat:
+    var style := StyleBoxFlat.new()
+    style.bg_color = background
+    style.border_color = border
+    style.set_border_width_all(1)
+    style.set_corner_radius_all(radius)
+    style.content_margin_left = 14.0
+    style.content_margin_right = 14.0
+    style.content_margin_top = 9.0
+    style.content_margin_bottom = 9.0
+    return style
+
+func _mesh(parent: Node3D, node_name: String, mesh: Mesh, position_value: Vector3, material: Material) -> MeshInstance3D:
+    var instance := MeshInstance3D.new()
+    instance.name = node_name
+    instance.mesh = mesh
+    instance.position = position_value
+    instance.material_override = material
+    parent.add_child(instance)
+    return instance
+
+func _material(color: Color, roughness: float, emission: Color = Color.BLACK, energy: float = 0.0) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = roughness
+    if energy > 0.0:
+        material.emission_enabled = true
+        material.emission = emission
+        material.emission_energy_multiplier = energy
+    return material

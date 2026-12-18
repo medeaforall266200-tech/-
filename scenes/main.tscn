@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://scripts/game.gd" id="1_game"]
 
-[node name="ASHGATE_TWIN_REALMS" type="Node3D"]
+[node name="SHATTERED_DUAT" type="Node3D"]
 script = ExtResource("1_game")

@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "game_id": "shattered_duat",
+  "title_en": "SHATTERED DUAT",
+  "title_ar": "شمس الرماد",
+  "npcs": [
+    {
+      "id": "merit",
+      "name_ar": "مِريت",
+      "name_en": "Merit",
+      "title_ar": "كاتبة البردي الملعون",
+      "role": "scribe",
+      "act": 1,
+      "services": ["maps", "quests", "seal_locations"],
+      "art_profile": "scribe_papyrus",
+      "palette": {"cloth": "#303b49", "accent": "#c3a16c", "skin": "#b88662"},
+      "story": "نُفيت مِريت بعدما كتبت الاسم السري لثغرة سِخت. خرائطها تحفظ طرق الأختام التي أخفاها سن-آمون.",
+      "greeting": "الطريق لا يُرسم بالحبر وحده يا كاين؛ بعض الأبواب لا تظهر إلا حين تنطق باسمها."
+    },
+    {
+      "id": "horus_aa",
+      "name_ar": "حورس-عـا",
+      "name_en": "Horus-Aa",
+      "title_ar": "الحدّاد الأعمى",
+      "role": "blacksmith",
+      "act": 1,
+      "services": ["enchant_plus_1_to_12", "seal_stone_protection", "repair"],
+      "art_profile": "blind_forge_smith",
+      "palette": {"cloth": "#292b32", "accent": "#bd7045", "skin": "#8e654d"},
+      "story": "فقد بصره في فرن الشمس، لكنه يسمع رنين الشظايا. يثبّت السحر في العتاد بحجر الختم ولا يدمّر قطعة عند الفشل.",
+      "greeting": "قرّب النصل. أسمع الشرخ قبل أن أراه؛ سنقوّيه، لا نكسره."
+    },
+    {
+      "id": "nefret_im_het",
+      "name_ar": "نِفرت-إم-حت",
+      "name_en": "Nefert-Im-Het",
+      "title_ar": "تاجرة الجواهر",
+      "role": "gem_trader",
+      "act": 1,
+      "services": ["sockets", "gem_fusion", "gem_trade"],
+      "art_profile": "oasis_gem_merchant",
+      "palette": {"cloth": "#335c5a", "accent": "#d0a95d", "skin": "#a87559"},
+      "story": "رحّالة من واحة الملح تجمع أحجار النيل والصحراء. تعرف أن حجر الشظية لا يندمج إلا مع جوهرة ناضجة.",
+      "greeting": "الياقوت للضربة، العقيق لكسر الدرع. أما الشظية… فلا تلمسها إلا وأنت تعرف ما تريد."
+    },
+    {
+      "id": "broken_sphinx",
+      "name_ar": "أبو الهول المكسور",
+      "name_en": "Broken Sphinx",
+      "title_ar": "تمثال يتكلم من البازلت",
+      "role": "combat_tutor",
+      "act": 1,
+      "services": ["qwer_training", "stagger_dummy", "desert_folklore"],
+      "art_profile": "broken_basalt_sphinx",
+      "palette": {"stone": "#3b3b3d", "accent": "#c7824f", "eyes": "#ff674d"},
+      "story": "نصف وجهه مدفون في البازلت، لكن صوته يعرف أسماء المهارات والملوك الذين محاهم الرماد.",
+      "greeting": "أرني كيف تكسر الدرع، يا حامل الشظية؛ عندها أخبرك من كسر البوابة أول مرة."
+    },
+    {
+      "id": "seba",
+      "name_ar": "سِبا",
+      "name_en": "Seba",
+      "title_ar": "دليل القوافل الشبحية",
+      "role": "navigator",
+      "act": 2,
+      "services": ["fast_travel_portals", "shadow_hunt_warnings", "caravan_routes"],
+      "art_profile": "ghost_caravan_navigator",
+      "palette": {"cloth": "#26354a", "accent": "#79b7bd", "skin": "#7d5c51"},
+      "story": "دليل يعبر بحر الرمل بلا أثر. كلما اشتد ضغط الظل، يرى قافلة أخرى تسير بجانب قافلته.",
+      "greeting": "إذا سمعت خطاك تتبعك، لا تلتفت. افتح البوابة التالية وسأقودك إلى جهة لا يعرفها الظل."
+    },
+    {
+      "id": "izi_mut",
+      "name_ar": "إيزي-موت",
+      "name_en": "Izi-Mut",
+      "title_ar": "كاهنة الميزان",
+      "role": "ritual_guardian",
+      "act": 3,
+      "services": ["vanguard_aegis_resonance", "ng_plus_modifiers", "ending_choice"],
+      "art_profile": "balance_priestess",
+      "palette": {"cloth": "#ddd2ba", "accent": "#b8864f", "gem": "#597f96"},
+      "story": "تحرس ميزانين: واحداً للدرع وآخر للنصل. لا تمنح العبور إلى القلب إلا لمن يقبل ثمن اختياره.",
+      "greeting": "لن أسألك أي نهاية تريد؛ أخبرني فقط أي جزء منك مستعد أن يذوب في الختم."
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "palette_id": "sunash_obsidian_copper",
+  "materials": {
+    "obsidian": {"albedo": "#171a20", "roughness": 0.78, "metallic": 0.18},
+    "dark_iron": {"albedo": "#27272d", "roughness": 0.52, "metallic": 0.72},
+    "sun_copper": {"albedo": "#aa603e", "roughness": 0.38, "metallic": 0.82},
+    "sun_shard": {"albedo": "#df624d", "emission": "#f24b42", "emission_energy": 1.35, "roughness": 0.22},
+    "crimson_cloth": {"albedo": "#7a2535", "roughness": 0.84},
+    "linen": {"albedo": "#d2c2a2", "roughness": 0.92},
+    "lapis": {"albedo": "#334d72", "roughness": 0.48, "metallic": 0.28},
+    "river_emerald": {"albedo": "#367b68", "emission": "#4aa781", "emission_energy": 0.25, "roughness": 0.32}
+  }
+}
