@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "cracked_seal_warden",
+  "displayName": "حارس الختم المتشقق",
+  "health": 12000,
+  "armorGauge": 1800,
+  "arenaNote": "نموذج ساحة اختبار مغلقة مستوحاة من Ashgate Ruins؛ لا يمثل منطقة عالم كاملة منفذة.",
+  "attacks": [
+    {"id": "SealSweep", "telegraphShape": "frontal_arc", "telegraphSeconds": 0.9, "execution": "قوس قريب أمامي من اليمين إلى اليسار", "recoverySeconds": 1.25, "damage": 140, "counterplay": "اندفع خلف الزعيم أو نفذ Ward Parry بتوقيت دقيق."},
+    {"id": "AshfallLine", "telegraphShape": "targeted_line", "telegraphSeconds": 1.2, "execution": "موجة رماد مستقيمة نحو موضع اللاعب المثبت عند نهاية التلغراف", "recoverySeconds": 1.0, "damage": 120, "counterplay": "تحرك جانبيًا أو اقفز فوق الموجة عند توقيت مناسب."},
+    {"id": "ShardRing", "telegraphShape": "expanding_ring", "telegraphSeconds": 1.0, "execution": "نبضة دائرية تتسع حول الزعيم", "recoverySeconds": 1.1, "damage": 130, "counterplay": "اقفز خارج الحلقة أو صد النبضة إذا بقيت ضمن نطاق W."},
+    {"id": "RuinLunge", "telegraphShape": "directional_charge", "telegraphSeconds": 0.75, "execution": "اندفاع مستقيم؛ يتعثر الزعيم وجيزًا إذا اصطدم بجدار الساحة", "recoverySeconds": 1.4, "damage": 165, "counterplay": "اخرج من الخط المحدد واجعله يصطدم بجدار ثم عاقبه."}
+  ],
+  "phases": [
+    {"id": "guarded", "healthBelowPct": 100, "attackIds": ["SealSweep", "AshfallLine"], "recoveryScale": 1.0, "armorResetPct": 0},
+    {"id": "seal_fracture", "healthBelowPct": 65, "attackIds": ["SealSweep", "AshfallLine", "ShardRing", "RuinLunge"], "recoveryScale": 0.95, "armorResetPct": 25},
+    {"id": "unstable_collapse", "healthBelowPct": 30, "attackIds": ["SealSweep", "ShardRing", "RuinLunge"], "recoveryScale": 0.85, "armorResetPct": 0}
+  ],
+  "stagger": {"durationSeconds": 3.5, "damageTakenMultiplier": 1.5, "armorRecoveryDelaySeconds": 4.0}
+}

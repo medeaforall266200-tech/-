@@ -1,0 +1,351 @@
+extends CharacterBody3D
+
+# Kain's combat states stay independent of imported animation names so a custom GLB can be added later.
+enum CombatState { IDLE, MOVE, LEAP, ATTACK, PARRY, DASH, ULTIMATE, STAGGER }
+const DIRECTION_INDICATOR_SCRIPT = preload("res://scripts/player_direction_indicator.gd")
+
+const CAPSULE_HEIGHT := 1.8
+const MOVE_SPEED := 7.2
+const MOVE_ACCEL := 24.0
+const GRAVITY := 20.0
+const LEAP_SPEED := 10.8
+const DASH_SPEED := 24.0
+
+var game_manager: Node
+var health := 100.0
+var max_health := 100.0
+var attack_cooldown := 0.0
+var q_cooldown := 0.0
+var w_cooldown := 0.0
+var e_cooldown := 0.0
+var r_cooldown := 0.0
+var leap_cooldown := 0.0
+var action_animation_time := 0.0
+var parry_time := 0.0
+var dash_time := 0.0
+var stagger_time := 0.0
+var ultimate_hit_timer := 0.0
+var ultimate_hits_left := 0
+var dash_direction := Vector3.FORWARD
+var current_animation := ""
+var combat_state: CombatState = CombatState.IDLE
+var combat_stance := "raid"
+var visual_root: Node3D
+var animation_player: AnimationPlayer
+var direction_indicator: Node3D
+
+func configure(manager: Node) -> void:
+    game_manager = manager
+
+func _ready() -> void:
+    var capsule := CapsuleShape3D.new()
+    capsule.radius = 0.42
+    capsule.height = CAPSULE_HEIGHT
+    var collision := CollisionShape3D.new()
+    collision.shape = capsule
+    collision.position.y = CAPSULE_HEIGHT * 0.5
+    add_child(collision)
+    _load_character_model()
+    _build_direction_indicator()
+    _play_animation("idle")
+
+func _build_direction_indicator() -> void:
+    direction_indicator = DIRECTION_INDICATOR_SCRIPT.new()
+    direction_indicator.name = "KainFacingVectorIndicator"
+    add_child(direction_indicator)
+
+func _load_character_model() -> void:
+    # These legacy meshes are temporary visual stand-ins until the user's Kain GLB is ready.
+    var candidates := [
+        "res://assets/characters/kain_twin_blades_animated.glb",
+        "res://assets/characters/kain_twin_blades_rigged.glb",
+        "res://assets/characters/kain_twin_blades.glb",
+        "res://assets/characters/faris_guardian_animated.glb",
+        "res://assets/characters/faris_guardian_rigged.glb",
+        "res://assets/characters/faris_guardian.glb"
+    ]
+    for path in candidates:
+        if ResourceLoader.exists(path):
+            var packed := load(path) as PackedScene
+            if packed != null:
+                visual_root = packed.instantiate() as Node3D
+                if visual_root != null:
+                    visual_root.name = "KainModel" if path.contains("kain_") else "KainVisualPlaceholder"
+                    # The legacy placeholder is 1 m tall; custom Kain GLBs should be authored at 1.8 m.
+                    visual_root.scale = Vector3.ONE * (1.0 if path.contains("kain_") else 1.8)
+                    add_child(visual_root)
+                    animation_player = _find_animation_player(visual_root)
+                    return
+    var fallback := MeshInstance3D.new()
+    var capsule_mesh := CapsuleMesh.new()
+    capsule_mesh.radius = 0.43
+    capsule_mesh.height = 1.85
+    fallback.mesh = capsule_mesh
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color("#29242b")
+    material.roughness = 0.62
+    material.emission_enabled = true
+    material.emission = Color("#b34c4c")
+    material.emission_energy_multiplier = 0.22
+    fallback.material_override = material
+    fallback.position.y = 0.93
+    add_child(fallback)
+
+func _find_animation_player(root: Node) -> AnimationPlayer:
+    var found := root.find_children("*", "AnimationPlayer", true, false)
+    if found.size() > 0:
+        return found[0] as AnimationPlayer
+    return null
+
+func _physics_process(delta: float) -> void:
+    attack_cooldown = maxf(0.0, attack_cooldown - delta)
+    q_cooldown = maxf(0.0, q_cooldown - delta)
+    w_cooldown = maxf(0.0, w_cooldown - delta)
+    e_cooldown = maxf(0.0, e_cooldown - delta)
+    r_cooldown = maxf(0.0, r_cooldown - delta)
+    leap_cooldown = maxf(0.0, leap_cooldown - delta)
+    if direction_indicator != null:
+        direction_indicator.set_dash_active(dash_time > 0.0)
+    action_animation_time = maxf(0.0, action_animation_time - delta)
+    parry_time = maxf(0.0, parry_time - delta)
+    stagger_time = maxf(0.0, stagger_time - delta)
+
+    if game_manager == null or not game_manager.game_started:
+        _apply_gravity(delta)
+        velocity.x = move_toward(velocity.x, 0.0, MOVE_ACCEL * delta)
+        velocity.z = move_toward(velocity.z, 0.0, MOVE_ACCEL * delta)
+        move_and_slide()
+        return
+
+    var input_direction := Vector3(
+        Input.get_action_strength("move_right") - Input.get_action_strength("move_left"),
+        0.0,
+        Input.get_action_strength("move_back") - Input.get_action_strength("move_forward")
+    ).normalized()
+
+    if stagger_time > 0.0:
+        combat_state = CombatState.STAGGER
+        _move_normally(input_direction, delta)
+        _play_animation("stagger")
+        return
+
+    if dash_time > 0.0:
+        dash_time = maxf(0.0, dash_time - delta)
+        velocity.x = dash_direction.x * DASH_SPEED
+        velocity.z = dash_direction.z * DASH_SPEED
+        _apply_gravity(delta)
+        move_and_slide()
+        combat_state = CombatState.DASH
+        _play_animation("dash")
+        if dash_time <= 0.0:
+            _resolve_dash_shadow()
+        return
+
+    if ultimate_hits_left > 0:
+        _move_normally(input_direction, delta, 0.3)
+        ultimate_hit_timer -= delta
+        if ultimate_hit_timer <= 0.0:
+            _perform_ultimate_hit()
+        combat_state = CombatState.ULTIMATE
+        _play_animation("attack")
+        return
+
+    _move_normally(input_direction, delta)
+    _update_locomotion_state(input_direction)
+
+    if Input.is_action_just_pressed("leap"):
+        _gate_leap()
+    elif Input.is_action_just_pressed("ability_q"):
+        _crescent_cleave()
+    elif Input.is_action_just_pressed("ability_w"):
+        _ward_parry()
+    elif Input.is_action_just_pressed("ability_e"):
+        _phantom_dash(input_direction)
+    elif Input.is_action_just_pressed("ability_r"):
+        _twin_tempest()
+    elif Input.is_action_just_pressed("attack"):
+        _basic_attack()
+    elif Input.is_action_just_pressed("stance_toggle"):
+        _toggle_stance()
+    elif Input.is_action_just_pressed("interact"):
+        if game_manager.boss_defeated:
+            game_manager.update_quest_completion()
+
+func _move_normally(input_direction: Vector3, delta: float, speed_scale: float = 1.0) -> void:
+    var target_speed := MOVE_SPEED * speed_scale
+    velocity.x = move_toward(velocity.x, input_direction.x * target_speed, MOVE_ACCEL * delta)
+    velocity.z = move_toward(velocity.z, input_direction.z * target_speed, MOVE_ACCEL * delta)
+    _apply_gravity(delta)
+    move_and_slide()
+    if input_direction.length() > 0.08:
+        rotation.y = lerp_angle(rotation.y, atan2(input_direction.x, input_direction.z), 1.0 - exp(-delta * 12.0))
+
+func _apply_gravity(delta: float) -> void:
+    if not is_on_floor():
+        velocity.y -= GRAVITY * delta
+    elif velocity.y < 0.0:
+        velocity.y = -0.5
+
+func _update_locomotion_state(input_direction: Vector3) -> void:
+    if action_animation_time > 0.0:
+        return
+    if input_direction.length() > 0.08:
+        combat_state = CombatState.MOVE
+        _play_animation("walk")
+    else:
+        combat_state = CombatState.IDLE
+        _play_animation("idle")
+
+func _basic_attack() -> void:
+    if attack_cooldown > 0.0:
+        return
+    attack_cooldown = 0.48
+    action_animation_time = 0.32
+    combat_state = CombatState.ATTACK
+    _play_animation("slash")
+    var target: Node3D = game_manager.get_nearest_enemy(4.4)
+    if target != null:
+        _damage_target(target, 30.0, 0.0)
+        game_manager.spawn_hit_effect(target.global_position + Vector3(0.0, 1.0, 0.0), Color("#d68a53"))
+    elif game_manager.hud != null:
+        game_manager.hud.show_message("مفيش عدو قريب من مدى الضربة.", 1.2)
+
+func _crescent_cleave() -> void:
+    if q_cooldown > 0.0:
+        return
+    q_cooldown = 5.0 if combat_stance == "raid" else 4.2
+    action_animation_time = 0.48
+    combat_state = CombatState.ATTACK
+    _play_animation("slash")
+    var facing := -global_transform.basis.z.normalized()
+    var hit_count := 0
+    for target in game_manager.enemies.duplicate():
+        if not is_instance_valid(target) or target.is_queued_for_deletion():
+            continue
+        var offset: Vector3 = target.global_position - global_position
+        offset.y = 0.0
+        var distance: float = offset.length()
+        var allowed_distance := 8.0 if combat_stance == "raid" else 6.4
+        if distance <= allowed_distance and (distance < 0.01 or facing.dot(offset.normalized()) >= -0.08):
+            var damage := 48.0 if combat_stance == "raid" else 40.0
+            _damage_target(target, damage, 4.0)
+            if target.has_method("apply_bleed"):
+                target.apply_bleed(2, 4.0)
+            game_manager.spawn_hit_effect(target.global_position + Vector3(0.0, 1.05, 0.0), Color("#d74d61"))
+            hit_count += 1
+    if hit_count == 0 and game_manager.hud != null:
+        game_manager.hud.show_message("الهلال القاطع لم يصب أحداً.", 1.4)
+
+func _ward_parry() -> void:
+    if w_cooldown > 0.0:
+        return
+    w_cooldown = 3.6
+    parry_time = 0.55
+    action_animation_time = parry_time
+    combat_state = CombatState.PARRY
+    _play_animation("parry")
+    if game_manager.hud != null:
+        game_manager.hud.show_message("صدّ Ward نشط — التوقيت الجيد يعكس الضربة.", 1.2)
+
+func _phantom_dash(input_direction: Vector3) -> void:
+    if e_cooldown > 0.0:
+        return
+    e_cooldown = 5.0 if combat_stance == "raid" else 3.8
+    dash_direction = input_direction if input_direction.length() > 0.08 else -global_transform.basis.z.normalized()
+    dash_time = 0.24
+    action_animation_time = 0.42
+    combat_state = CombatState.DASH
+    game_manager.spawn_hit_effect(global_position + Vector3(0.0, 0.85, 0.0), Color("#ba5372"))
+
+func _resolve_dash_shadow() -> void:
+    game_manager.spawn_hit_effect(global_position + Vector3(0.0, 0.85, 0.0), Color("#e2a35e"))
+    var target: Node3D = game_manager.get_nearest_enemy_from(global_position, 3.2)
+    if target != null:
+        _damage_target(target, 24.0, 8.0)
+        if game_manager.hud != null:
+            game_manager.hud.show_message("ظل الاندفاع أصاب الهدف وكسر توازنه.", 1.2)
+
+func _twin_tempest() -> void:
+    if r_cooldown > 0.0:
+        return
+    r_cooldown = 18.0
+    ultimate_hits_left = 5
+    ultimate_hit_timer = 0.0
+    action_animation_time = 1.15
+    combat_state = CombatState.ULTIMATE
+    _play_animation("ultimate")
+    if game_manager.hud != null:
+        game_manager.hud.show_message("العاصفة المزدوجة! اضغط الهجمات المتتابعة على الخصم.", 1.4)
+
+func _perform_ultimate_hit() -> void:
+    ultimate_hit_timer = 0.17
+    ultimate_hits_left -= 1
+    var hit_any := false
+    for target in game_manager.enemies.duplicate():
+        if not is_instance_valid(target) or target.is_queued_for_deletion():
+            continue
+        if global_position.distance_to(target.global_position) <= 8.2:
+            _damage_target(target, 22.0, 13.0)
+            game_manager.spawn_hit_effect(target.global_position + Vector3(0.0, 1.1, 0.0), Color("#ff8a56"))
+            hit_any = true
+    if hit_any and e_cooldown > 0.0:
+        e_cooldown = maxf(0.0, e_cooldown - 0.7)
+    if ultimate_hits_left <= 0:
+        combat_state = CombatState.IDLE
+        action_animation_time = 0.0
+
+func _gate_leap() -> void:
+    if leap_cooldown > 0.0 or not is_on_floor():
+        return
+    leap_cooldown = 2.7
+    velocity.y = LEAP_SPEED
+    action_animation_time = 0.52
+    combat_state = CombatState.LEAP
+    _play_animation("leap")
+    if game_manager.hud != null:
+        game_manager.hud.show_message("قفزة البوابة — اعبر الشقوق والحواف المنخفضة.", 1.0)
+
+func _damage_target(target: Node3D, amount: float, armor_break: float) -> void:
+    if target.has_method("take_damage"):
+        target.take_damage(amount, global_position, armor_break)
+
+func take_damage(amount: float) -> void:
+    if parry_time > 0.0:
+        var attacker: Node3D = game_manager.get_nearest_enemy(3.6)
+        if attacker != null and attacker.has_method("take_damage"):
+            attacker.take_damage(amount * 1.4, global_position, 9.0)
+        game_manager.spawn_hit_effect(global_position + Vector3(0.0, 1.0, 0.0), Color("#e5bd70"))
+        if game_manager.hud != null:
+            game_manager.hud.show_message("صدّ مثالي! انعكست الضربة.", 1.1)
+        parry_time = 0.0
+        return
+    health = maxf(0.0, health - amount)
+    stagger_time = 0.22
+    if health <= 0.0:
+        health = max_health
+        global_position = Vector3(0.0, game_manager.ground_height_at(0.0, 27.0) + 0.15, 27.0)
+        velocity = Vector3.ZERO
+        if game_manager.hud != null:
+            game_manager.hud.show_message("عادت شظية الختم وأنقذتك. حاول من جديد.", 3.0)
+
+func _toggle_stance() -> void:
+    if not game_manager.is_player_in_camp():
+        if game_manager.hud != null:
+            game_manager.hud.show_message("تغيير الوضع متاح داخل المخيم الآمن فقط.", 1.6)
+        return
+    combat_stance = "duel" if combat_stance == "raid" else "raid"
+    if game_manager.hud != null:
+        var stance_label := "المبارزة" if combat_stance == "duel" else "الغارة"
+        game_manager.hud.show_message("وضع القتال: %s." % stance_label, 1.6)
+
+func _play_animation(animation_hint: String) -> void:
+    if animation_player == null:
+        return
+    if current_animation == animation_hint and animation_player.is_playing():
+        return
+    var names := animation_player.get_animation_list()
+    for animation_name in names:
+        if animation_name.to_lower().contains(animation_hint.to_lower()):
+            animation_player.play(animation_name)
+            current_animation = animation_hint
+            return

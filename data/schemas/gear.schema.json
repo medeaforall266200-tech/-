@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ashgate.local/schemas/gear.schema.json",
+  "title": "ASHGATE Gear",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "displayName", "slot", "level", "enhancement", "stats", "sockets", "safety"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "id": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+    "displayName": {"type": "string", "minLength": 1},
+    "slot": {"enum": ["twin_blade", "armor"]},
+    "level": {"type": "integer", "minimum": 1, "maximum": 9},
+    "enhancement": {"type": "integer", "minimum": 0, "maximum": 12},
+    "masteryBranch": {"enum": ["Cleaver", "Duelist", null]},
+    "stats": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "physicalAttack": {"type": "number", "minimum": 0},
+        "armorPenetration": {"type": "number", "minimum": 0},
+        "maxHealth": {"type": "number", "minimum": 0},
+        "defense": {"type": "number", "minimum": 0},
+        "staggerResistance": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "sockets": {"type": "array", "maxItems": 3, "items": {"$ref": "#/$defs/socket"}},
+    "safety": {
+      "type": "object", "additionalProperties": false,
+      "required": ["permanentDestructionOnFailure", "socketSwapCostPolicy"],
+      "properties": {
+        "permanentDestructionOnFailure": {"const": false},
+        "socketSwapCostPolicy": {"enum": ["free", "low_cost"]},
+        "failureOutcome": {"enum": ["consume_polish_materials", "step_down_one"]},
+        "sealStonePreventsStepDown": {"type": "boolean"}
+      }
+    }
+  },
+  "$defs": {
+    "socket": {
+      "type": "object", "additionalProperties": false,
+      "required": ["index", "unlockedAtEnhancement", "gemId"],
+      "properties": {
+        "index": {"type": "integer", "minimum": 0, "maximum": 2},
+        "unlockedAtEnhancement": {"type": "integer", "minimum": 0, "maximum": 12},
+        "gemId": {"type": ["string", "null"], "pattern": "^[a-z0-9_]+$"}
+      }
+    }
+  }
+}

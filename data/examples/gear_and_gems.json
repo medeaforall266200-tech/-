@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "gear": [
+    {
+      "schemaVersion": 1,
+      "id": "twin_blades_kain_plus12",
+      "displayName": "شفرتا بوابة الرماد +12",
+      "slot": "twin_blade",
+      "level": 1,
+      "enhancement": 12,
+      "masteryBranch": "Duelist",
+      "stats": {"physicalAttack": 186, "armorPenetration": 0.12},
+      "sockets": [
+        {"index": 0, "unlockedAtEnhancement": 3, "gemId": "crimson_ruby_refined"},
+        {"index": 1, "unlockedAtEnhancement": 6, "gemId": "copper_agate_normal"},
+        {"index": 2, "unlockedAtEnhancement": 9, "gemId": "shard_gem_normal"}
+      ],
+      "safety": {"permanentDestructionOnFailure": false, "socketSwapCostPolicy": "free", "failureOutcome": "consume_polish_materials", "sealStonePreventsStepDown": true}
+    },
+    {
+      "schemaVersion": 1,
+      "id": "ashgate_armor_lv7_plus12",
+      "displayName": "درع أشغيت المصفح +12",
+      "slot": "armor",
+      "level": 7,
+      "enhancement": 12,
+      "masteryBranch": null,
+      "stats": {"maxHealth": 420, "defense": 96, "staggerResistance": 0.18},
+      "sockets": [
+        {"index": 0, "unlockedAtEnhancement": 3, "gemId": "emerald_refined"},
+        {"index": 1, "unlockedAtEnhancement": 6, "gemId": "sapphire_normal"}
+      ],
+      "safety": {"permanentDestructionOnFailure": false, "socketSwapCostPolicy": "low_cost", "failureOutcome": "step_down_one", "sealStonePreventsStepDown": true}
+    }
+  ],
+  "gems": [
+    {"schemaVersion": 1, "id": "crimson_ruby_refined", "displayName": "ياقوت قرمزي مصقول", "kind": "Crimson Ruby", "tier": "Refined", "unique": false, "maxEquipped": 1, "effects": [{"stat": "physicalAttackPct", "value": 0.06, "unit": "percent"}, {"stat": "bleedDamagePct", "value": 0.08, "unit": "percent"}]},
+    {"schemaVersion": 1, "id": "copper_agate_normal", "displayName": "عقيق نحاسي عادي", "kind": "Copper Agate", "tier": "Normal", "unique": false, "maxEquipped": 1, "effects": [{"stat": "armorPenetrationPct", "value": 0.04, "unit": "percent"}, {"stat": "criticalDamagePct", "value": 0.05, "unit": "percent"}, {"stat": "ultimateArmorBreakPct", "value": 0.03, "unit": "percent"}]},
+    {"schemaVersion": 1, "id": "sapphire_normal", "displayName": "ياقوت أزرق عادي", "kind": "Sapphire", "tier": "Normal", "unique": false, "maxEquipped": 1, "effects": [{"stat": "energyMax", "value": 12, "unit": "flat"}, {"stat": "energyRegenPct", "value": 0.05, "unit": "percent"}, {"stat": "abilityHastePct", "value": 0.04, "unit": "percent"}]},
+    {"schemaVersion": 1, "id": "emerald_refined", "displayName": "زمرد مصقول", "kind": "Emerald", "tier": "Refined", "unique": false, "maxEquipped": 1, "effects": [{"stat": "damageReductionPct", "value": 0.035, "unit": "percent"}, {"stat": "healthRegenPct", "value": 0.04, "unit": "percent"}, {"stat": "wardShieldPct", "value": 0.07, "unit": "percent"}]},
+    {"schemaVersion": 1, "id": "shard_gem_normal", "displayName": "جوهرة الشظية الفريدة", "kind": "Shard Gem", "tier": "Normal", "unique": true, "maxEquipped": 1, "effects": [{"stat": "phantomDashShadowStrikes", "value": 1, "unit": "count"}], "notes": "تضيف ضربة ظل واحدة مؤجلة لكل تفعيل E؛ حد أقصى جوهرة Shard واحدة مجهزة."}
+  ]
+}

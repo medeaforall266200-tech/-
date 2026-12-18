@@ -1,0 +1,430 @@
+extends CanvasLayer
+
+const FONT_REGULAR = preload("res://assets/ui/NotoNaskhArabic-Regular.ttf")
+const FONT_BOLD = preload("res://assets/ui/NotoNaskhArabic-Bold.ttf")
+const COOLDOWN_TILE_SCRIPT = preload("res://scripts/cooldown_tile.gd")
+const GOLD := Color("#e6bf7b")
+const TEXT_MAIN := Color("#f3eee3")
+const TEXT_MUTED := Color("#b7bbc6")
+const PANEL_COLOR := Color(0.045, 0.065, 0.105, 0.91)
+const PANEL_BORDER := Color(0.73, 0.49, 0.27, 0.72)
+
+var game_manager: Node
+var root: Control
+var title_overlay: Control
+var hud_overlay: Control
+var pause_overlay: Control
+var victory_overlay: Control
+var health_bar: ProgressBar
+var health_text: Label
+var squad_status_label: Label
+var objective_label: Label
+var objective_progress: Label
+var boss_panel: PanelContainer
+var boss_bar: ProgressBar
+var boss_armor_bar: ProgressBar
+var boss_armor_label: Label
+var keybind_panel: PanelContainer
+var keybind_toggle: Button
+var keybind_content: Label
+var toast_panel: PanelContainer
+var toast_label: Label
+var toast_time := 0.0
+
+func _ready() -> void:
+    process_mode = Node.PROCESS_MODE_ALWAYS
+    set_process(true)
+
+func setup(manager: Node) -> void:
+    game_manager = manager
+    root = Control.new()
+    root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    add_child(root)
+    _build_title_screen()
+    _build_hud()
+    _build_pause_screen()
+    _build_victory_screen()
+    show_title()
+
+func _process(delta: float) -> void:
+    if toast_time > 0.0:
+        toast_time -= delta
+        if toast_time <= 0.0 and toast_panel != null:
+            toast_panel.visible = false
+    if game_manager == null or health_bar == null:
+        return
+    if game_manager.player != null:
+        health_bar.value = game_manager.player.health
+        health_text.text = "%d / %d" % [int(game_manager.player.health), int(game_manager.player.max_health)]
+    if squad_status_label != null:
+        squad_status_label.text = "حرس Ashgate: %d  •  الأمر: %s" % [game_manager.companions.size(), game_manager.get_squad_order_label()]
+    if objective_label != null:
+        if game_manager.quest_complete:
+            objective_label.text = "اكتمل فصل المقدمة"
+            objective_progress.text = "انفتح الطريق نحو Crimson Steppe."
+        elif game_manager.kill_count < 3:
+            objective_label.text = "اكشف خيانة قائد البوابة"
+            objective_progress.text = "حراس الرماد المهزومون: %d من 3" % game_manager.kill_count
+        elif not game_manager.boss_defeated:
+            objective_label.text = "واجه كاسر الختم عند البوابة"
+            objective_progress.text = "اكسر درعه ثم استغل نافذة stagger."
+        else:
+            objective_label.text = "المس شظية الختم"
+            objective_progress.text = "اقترب من قلب البوابة لإكمال المقدمة."
+    if boss_panel != null and game_manager.boss_defeated:
+        boss_panel.visible = false
+    elif boss_panel != null and game_manager.kill_count >= 3:
+        boss_panel.visible = true
+        for enemy in game_manager.enemies:
+            if is_instance_valid(enemy) and enemy.is_boss:
+                boss_bar.value = enemy.health
+                if enemy.stagger_time > 0.0:
+                    boss_armor_bar.max_value = 2.2
+                    boss_armor_bar.value = enemy.stagger_time
+                    boss_armor_bar.modulate = Color("#f2a16b")
+                    boss_armor_label.text = "الدرع مكسور  •  نافذة التعثر %.1fs" % enemy.stagger_time
+                else:
+                    boss_armor_bar.max_value = 100.0
+                    boss_armor_bar.value = enemy.armor_gauge
+                    boss_armor_bar.modulate = Color.WHITE
+                    boss_armor_label.text = "درع كاسر الختم  •  %d%%" % int(enemy.armor_gauge)
+                break
+
+func _build_title_screen() -> void:
+    title_overlay = Control.new()
+    title_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    root.add_child(title_overlay)
+    var tint := ColorRect.new()
+    tint.color = Color(0.025, 0.035, 0.07, 0.72)
+    tint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    tint.mouse_filter = Control.MOUSE_FILTER_STOP
+    title_overlay.add_child(tint)
+
+    var panel := PanelContainer.new()
+    panel.position = Vector2(430.0, 85.0)
+    panel.size = Vector2(740.0, 730.0)
+    panel.add_theme_stylebox_override("panel", _panel_style(Color(0.035, 0.055, 0.095, 0.95), Color(0.75, 0.55, 0.32, 0.85), 18))
+    title_overlay.add_child(panel)
+    var margin := MarginContainer.new()
+    margin.add_theme_constant_override("margin_left", 54)
+    margin.add_theme_constant_override("margin_right", 54)
+    margin.add_theme_constant_override("margin_top", 34)
+    margin.add_theme_constant_override("margin_bottom", 34)
+    panel.add_child(margin)
+    var column := VBoxContainer.new()
+    column.add_theme_constant_override("separation", 14)
+    column.alignment = BoxContainer.ALIGNMENT_CENTER
+    margin.add_child(column)
+
+    var eyebrow := _make_label("قصة أصلية من عالمَي Ashgate", 20, GOLD, false)
+    eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    column.add_child(eyebrow)
+    var title := _make_label("ASHGATE", 62, TEXT_MAIN, true)
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    column.add_child(title)
+    var subtitle := _make_label("TWIN REALMS", 36, GOLD, true)
+    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    column.add_child(subtitle)
+    var rule := ColorRect.new()
+    rule.color = Color(0.73, 0.49, 0.27, 0.75)
+    rule.custom_minimum_size = Vector2(320, 2)
+    rule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    column.add_child(rule)
+
+    var story := _make_label("كان Kain يحرس بوابات Ashgate، حتى باع قائده المدينة طلباً للخلود. ابتلع Kain شظية الختم في نصليه؛ صار أسرع وأقوى، لكن الرماد بدأ يلتهم عقله. اعبر البوابة، واكشف خيانة القائد.", 22, TEXT_MAIN, false)
+    story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    story.custom_minimum_size = Vector2(0, 128)
+    story.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    column.add_child(story)
+
+    var controls := _make_label("الأسهم  حركة  •  زر الفأرة الأيسر  هجوم\nSpace  قفزة البوابة  •  Q  الهلال القاطع  •  W  صدّ\nE  اندفاع الشبح  •  R  عاصفة التوأمين  •  T  أوامر الحرس  •  V  تبديل الوضع بالمخيم", 18, TEXT_MUTED, false)
+    controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    column.add_child(controls)
+
+    var start_button := _make_button("ابدأ الرحلة", 25, true)
+    start_button.custom_minimum_size = Vector2(390, 68)
+    start_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    start_button.pressed.connect(_on_start_pressed)
+    column.add_child(start_button)
+    var note := _make_label("فصل تطويري أوفلاين — لا يحتاج اتصالاً بالإنترنت", 16, TEXT_MUTED, false)
+    note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    column.add_child(note)
+
+func _build_hud() -> void:
+    hud_overlay = Control.new()
+    hud_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    hud_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    root.add_child(hud_overlay)
+
+    var health_panel := PanelContainer.new()
+    health_panel.position = Vector2(26.0, 24.0)
+    health_panel.size = Vector2(340.0, 142.0)
+    health_panel.add_theme_stylebox_override("panel", _panel_style(PANEL_COLOR, PANEL_BORDER, 12))
+    hud_overlay.add_child(health_panel)
+    var health_column := VBoxContainer.new()
+    health_column.add_theme_constant_override("separation", 4)
+    health_panel.add_child(health_column)
+    var hero_label := _make_label("Kain  •  نصل البوابتين", 21, GOLD, true)
+    health_column.add_child(hero_label)
+    health_bar = ProgressBar.new()
+    health_bar.custom_minimum_size = Vector2(290, 23)
+    health_bar.max_value = 100.0
+    health_bar.value = 100.0
+    health_bar.show_percentage = false
+    health_bar.add_theme_stylebox_override("background", _panel_style(Color(0.13, 0.1, 0.12, 1.0), Color(0.25, 0.2, 0.18, 1.0), 5))
+    health_bar.add_theme_stylebox_override("fill", _panel_style(Color("#a34849"), Color("#d56f61"), 5))
+    health_column.add_child(health_bar)
+    health_text = _make_label("100 / 100", 17, TEXT_MAIN, false)
+    health_column.add_child(health_text)
+    squad_status_label = _make_label("حرس Ashgate: 2  •  الأمر: اتبعني", 16, TEXT_MUTED, false)
+    health_column.add_child(squad_status_label)
+
+    var quest := PanelContainer.new()
+    quest.position = Vector2(1174.0, 24.0)
+    quest.size = Vector2(400.0, 164.0)
+    quest.add_theme_stylebox_override("panel", _panel_style(PANEL_COLOR, PANEL_BORDER, 12))
+    hud_overlay.add_child(quest)
+    var quest_column := VBoxContainer.new()
+    quest_column.add_theme_constant_override("separation", 7)
+    quest.add_child(quest_column)
+    var quest_heading := _make_label("الفصل الأول  •  آثار Ashgate", 21, GOLD, true)
+    quest_column.add_child(quest_heading)
+    objective_label = _make_label("اكشف خيانة قائد البوابة", 20, TEXT_MAIN, true)
+    quest_column.add_child(objective_label)
+    objective_progress = _make_label("حراس الرماد المهزومون: 0 / 3", 17, TEXT_MUTED, false)
+    objective_progress.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    quest_column.add_child(objective_progress)
+
+    boss_panel = PanelContainer.new()
+    boss_panel.position = Vector2(580.0, 22.0)
+    boss_panel.size = Vector2(440.0, 112.0)
+    boss_panel.visible = false
+    boss_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.09, 0.045, 0.075, 0.94), Color("#a64d61"), 10))
+    hud_overlay.add_child(boss_panel)
+    var boss_column := VBoxContainer.new()
+    boss_column.add_theme_constant_override("separation", 3)
+    boss_panel.add_child(boss_column)
+    boss_column.add_child(_make_label("حارس الرماد  •  كاسر الختم", 18, Color("#f0b6a8"), true))
+    boss_bar = ProgressBar.new()
+    boss_bar.custom_minimum_size = Vector2(400, 17)
+    boss_bar.max_value = 520.0
+    boss_bar.value = 520.0
+    boss_bar.show_percentage = false
+    boss_bar.add_theme_stylebox_override("background", _panel_style(Color(0.14, 0.09, 0.1, 1.0), Color(0.28, 0.15, 0.18, 1.0), 4))
+    boss_bar.add_theme_stylebox_override("fill", _panel_style(Color("#9d3554"), Color("#da6876"), 4))
+    boss_column.add_child(boss_bar)
+    boss_armor_label = _make_label("درع كاسر الختم  •  100%", 14, Color("#d9c4a3"), false)
+    boss_column.add_child(boss_armor_label)
+    boss_armor_bar = ProgressBar.new()
+    boss_armor_bar.custom_minimum_size = Vector2(400, 13)
+    boss_armor_bar.max_value = 100.0
+    boss_armor_bar.value = 100.0
+    boss_armor_bar.show_percentage = false
+    boss_armor_bar.add_theme_stylebox_override("background", _panel_style(Color(0.12, 0.1, 0.1, 1.0), Color(0.28, 0.2, 0.17, 1.0), 4))
+    boss_armor_bar.add_theme_stylebox_override("fill", _panel_style(Color("#a56b48"), Color("#e1a16a"), 4))
+    boss_column.add_child(boss_armor_bar)
+
+    toast_panel = PanelContainer.new()
+    toast_panel.position = Vector2(445.0, 704.0)
+    toast_panel.size = Vector2(710.0, 64.0)
+    toast_panel.visible = false
+    toast_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.035, 0.055, 0.09, 0.9), Color(0.72, 0.55, 0.35, 0.72), 9))
+    hud_overlay.add_child(toast_panel)
+    toast_label = _make_label("", 20, TEXT_MAIN, true)
+    toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    toast_panel.add_child(toast_label)
+
+    var skill_panel := PanelContainer.new()
+    skill_panel.position = Vector2(470.0, 782.0)
+    skill_panel.size = Vector2(660.0, 78.0)
+    skill_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.035, 0.05, 0.085, 0.88), Color(0.54, 0.49, 0.43, 0.55), 9))
+    hud_overlay.add_child(skill_panel)
+    var skills := HBoxContainer.new()
+    skills.alignment = BoxContainer.ALIGNMENT_CENTER
+    skills.add_theme_constant_override("separation", 8)
+    skill_panel.add_child(skills)
+    skills.add_child(_skill_tile("زر الفأرة", "ضربة", Color("#bd8048"), game_manager.player, "attack_cooldown", 0.48))
+    skills.add_child(_skill_tile("Q", "هلال", Color("#bf5360"), game_manager.player, "q_cooldown", 5.0))
+    skills.add_child(_skill_tile("W", "صدّ", Color("#d09b52"), game_manager.player, "w_cooldown", 3.6))
+    skills.add_child(_skill_tile("E", "اندفاع", Color("#9d5d83"), game_manager.player, "e_cooldown", 5.0))
+    skills.add_child(_skill_tile("R", "العاصفة", Color("#e17a51"), game_manager.player, "r_cooldown", 18.0))
+    skills.add_child(_skill_tile("T", "أمر الحرس", Color("#55b9cd"), game_manager, "squad_order_cooldown", 0.45))
+
+    keybind_panel = PanelContainer.new()
+    keybind_panel.position = Vector2(26.0, 786.0)
+    keybind_panel.size = Vector2(420.0, 42.0)
+    keybind_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.035, 0.05, 0.08, 0.76), Color(0.64, 0.57, 0.49, 0.48), 9))
+    hud_overlay.add_child(keybind_panel)
+    keybind_toggle = Button.new()
+    keybind_toggle.text = "اختصارات التحكم  +"
+    keybind_toggle.position = Vector2(12.0, 6.0)
+    keybind_toggle.size = Vector2(392.0, 28.0)
+    keybind_toggle.add_theme_font_override("font", FONT_BOLD)
+    keybind_toggle.add_theme_font_size_override("font_size", 15)
+    keybind_toggle.add_theme_color_override("font_color", TEXT_MUTED)
+    keybind_toggle.add_theme_stylebox_override("normal", _panel_style(Color(0.0, 0.0, 0.0, 0.0), Color(0.0, 0.0, 0.0, 0.0), 6))
+    keybind_toggle.add_theme_stylebox_override("hover", _panel_style(Color(0.14, 0.15, 0.17, 0.55), Color(0.0, 0.0, 0.0, 0.0), 6))
+    keybind_toggle.pressed.connect(_toggle_keybind_strip)
+    keybind_panel.add_child(keybind_toggle)
+    keybind_content = _make_label("الأسهم حركة  •  Space قفزة  •  V وضع القتال بالمخيم\nF شظية الختم  •  Esc إيقاف مؤقت", 14, TEXT_MUTED, false)
+    keybind_content.position = Vector2(16.0, 43.0)
+    keybind_content.size = Vector2(388.0, 48.0)
+    keybind_content.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    keybind_content.visible = false
+    keybind_panel.add_child(keybind_content)
+
+func _skill_tile(key_text: String, action_text: String, tint: Color, source: Object, cooldown_property: String, cooldown_duration: float) -> Control:
+    var tile = COOLDOWN_TILE_SCRIPT.new()
+    tile.configure(source, cooldown_property, cooldown_duration, key_text, action_text, tint)
+    return tile
+
+func _toggle_keybind_strip() -> void:
+    var expanded := not keybind_content.visible
+    keybind_content.visible = expanded
+    keybind_panel.size.y = 100.0 if expanded else 42.0
+    keybind_toggle.text = "اختصارات التحكم  −" if expanded else "اختصارات التحكم  +"
+
+func _build_pause_screen() -> void:
+    pause_overlay = Control.new()
+    pause_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    root.add_child(pause_overlay)
+    var tint := ColorRect.new()
+    tint.color = Color(0.01, 0.02, 0.04, 0.78)
+    tint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    tint.mouse_filter = Control.MOUSE_FILTER_STOP
+    pause_overlay.add_child(tint)
+    var panel := PanelContainer.new()
+    panel.position = Vector2(530.0, 285.0)
+    panel.size = Vector2(540.0, 330.0)
+    panel.add_theme_stylebox_override("panel", _panel_style(Color(0.045, 0.065, 0.105, 0.97), PANEL_BORDER, 16))
+    pause_overlay.add_child(panel)
+    var column := VBoxContainer.new()
+    column.alignment = BoxContainer.ALIGNMENT_CENTER
+    column.add_theme_constant_override("separation", 18)
+    panel.add_child(column)
+    var title := _make_label("توقف مؤقت", 36, GOLD, true)
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    column.add_child(title)
+    var resume := _make_button("استكمال الرحلة", 23, true)
+    resume.custom_minimum_size = Vector2(340, 60)
+    resume.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    resume.pressed.connect(_on_resume_pressed)
+    column.add_child(resume)
+    var quit := _make_button("خروج من اللعبة", 20, false)
+    quit.custom_minimum_size = Vector2(340, 54)
+    quit.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    quit.pressed.connect(func(): get_tree().quit())
+    column.add_child(quit)
+    pause_overlay.visible = false
+
+func _build_victory_screen() -> void:
+    victory_overlay = Control.new()
+    victory_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    root.add_child(victory_overlay)
+    var tint := ColorRect.new()
+    tint.color = Color(0.01, 0.025, 0.06, 0.8)
+    tint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    tint.mouse_filter = Control.MOUSE_FILTER_STOP
+    victory_overlay.add_child(tint)
+    var panel := PanelContainer.new()
+    panel.position = Vector2(430.0, 235.0)
+    panel.size = Vector2(740.0, 430.0)
+    panel.add_theme_stylebox_override("panel", _panel_style(Color(0.035, 0.055, 0.095, 0.97), Color("#54b9b5"), 18))
+    victory_overlay.add_child(panel)
+    var column := VBoxContainer.new()
+    column.alignment = BoxContainer.ALIGNMENT_CENTER
+    column.add_theme_constant_override("separation", 18)
+    panel.add_child(column)
+    var title := _make_label("انفتح الطريق إلى العالمين", 38, GOLD, true)
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    column.add_child(title)
+    var story := _make_label("سقط حارس الرماد، لكن أثر الخيانة يقود إلى Crimson Steppe. الشظية في نصلي Kain تزداد نبضاً…\n\nنهاية فصل المقدمة — بقية العالم قيد التطوير", 23, TEXT_MAIN, false)
+    story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    story.custom_minimum_size = Vector2(0, 140)
+    story.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    column.add_child(story)
+    var exit_button := _make_button("إغلاق اللعبة", 22, true)
+    exit_button.custom_minimum_size = Vector2(320, 60)
+    exit_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    exit_button.pressed.connect(func(): get_tree().quit())
+    column.add_child(exit_button)
+    victory_overlay.visible = false
+
+func _make_label(value: String, font_size: int, color: Color, bold: bool) -> Label:
+    var label := Label.new()
+    label.text = value
+    label.add_theme_font_override("font", FONT_BOLD if bold else FONT_REGULAR)
+    label.add_theme_font_size_override("font_size", font_size)
+    label.add_theme_color_override("font_color", color)
+    label.add_theme_color_override("font_shadow_color", Color(0.01, 0.02, 0.04, 0.65))
+    label.add_theme_constant_override("shadow_offset_x", 1)
+    label.add_theme_constant_override("shadow_offset_y", 2)
+    return label
+
+func _make_button(value: String, font_size: int, primary: bool) -> Button:
+    var button := Button.new()
+    button.text = value
+    button.add_theme_font_override("font", FONT_BOLD)
+    button.add_theme_font_size_override("font_size", font_size)
+    button.add_theme_color_override("font_color", Color("#fff6e7"))
+    button.add_theme_color_override("font_hover_color", Color("#ffffff"))
+    var base := Color("#735033") if primary else Color(0.1, 0.13, 0.19, 0.95)
+    button.add_theme_stylebox_override("normal", _panel_style(base, Color("#d1a66e"), 9))
+    button.add_theme_stylebox_override("hover", _panel_style(base.lightened(0.18), Color("#f1d09a"), 9))
+    button.add_theme_stylebox_override("pressed", _panel_style(base.darkened(0.15), Color("#d1a66e"), 9))
+    button.add_theme_stylebox_override("focus", _panel_style(Color(0, 0, 0, 0), Color("#f2d49f"), 9))
+    button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+    return button
+
+func _panel_style(background: Color, border: Color, radius: int) -> StyleBoxFlat:
+    var style := StyleBoxFlat.new()
+    style.bg_color = background
+    style.border_color = border
+    style.set_border_width_all(1)
+    style.set_corner_radius_all(radius)
+    style.content_margin_left = 16.0
+    style.content_margin_right = 16.0
+    style.content_margin_top = 12.0
+    style.content_margin_bottom = 12.0
+    return style
+
+func show_title() -> void:
+    title_overlay.visible = true
+    hud_overlay.visible = false
+    pause_overlay.visible = false
+    victory_overlay.visible = false
+
+func show_hud() -> void:
+    title_overlay.visible = false
+    hud_overlay.visible = true
+    pause_overlay.visible = false
+    victory_overlay.visible = false
+
+func show_pause(paused: bool) -> void:
+    pause_overlay.visible = paused
+    if paused:
+        hud_overlay.visible = false
+    else:
+        hud_overlay.visible = true
+
+func show_message(message: String, duration: float = 2.5) -> void:
+    if toast_label == null:
+        return
+    toast_label.text = message
+    toast_panel.visible = true
+    toast_time = duration
+
+func show_victory() -> void:
+    get_tree().paused = false
+    hud_overlay.visible = false
+    victory_overlay.visible = true
+
+func _on_start_pressed() -> void:
+    if game_manager != null:
+        game_manager.start_game()
+
+func _on_resume_pressed() -> void:
+    if game_manager != null:
+        game_manager.toggle_pause()
