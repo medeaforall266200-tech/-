@@ -3,6 +3,12 @@ extends CanvasLayer
 const FONT_REGULAR = preload("res://assets/ui/NotoNaskhArabic-Regular.ttf")
 const FONT_BOLD = preload("res://assets/ui/NotoNaskhArabic-Bold.ttf")
 const COOLDOWN_TILE_SCRIPT = preload("res://scripts/cooldown_tile.gd")
+const ICON_ATTACK = preload("res://assets/egypt_art/icons/basic_attack.png")
+const ICON_Q = preload("res://assets/egypt_art/icons/q_blade.png")
+const ICON_W = preload("res://assets/egypt_art/icons/w_shield.png")
+const ICON_E = preload("res://assets/egypt_art/icons/e_dash.png")
+const ICON_R = preload("res://assets/egypt_art/icons/r_storm.png")
+const ICON_T = preload("res://assets/egypt_art/icons/t_squad.png")
 const GOLD := Color("#e6bf7b")
 const TEXT_MAIN := Color("#f3eee3")
 const TEXT_MUTED := Color("#b7bbc6")
@@ -245,12 +251,12 @@ func _build_hud() -> void:
     skills.alignment = BoxContainer.ALIGNMENT_CENTER
     skills.add_theme_constant_override("separation", 8)
     skill_panel.add_child(skills)
-    skills.add_child(_skill_tile("زر الفأرة", "ضربة", Color("#bd8048"), game_manager.player, "attack_cooldown", 0.48))
-    skills.add_child(_skill_tile("Q", "هلال", Color("#bf5360"), game_manager.player, "q_cooldown", 5.0))
-    skills.add_child(_skill_tile("W", "صدّ", Color("#d09b52"), game_manager.player, "w_cooldown", 3.6))
-    skills.add_child(_skill_tile("E", "اندفاع", Color("#9d5d83"), game_manager.player, "e_cooldown", 5.0))
-    skills.add_child(_skill_tile("R", "العاصفة", Color("#e17a51"), game_manager.player, "r_cooldown", 18.0))
-    skills.add_child(_skill_tile("T", "أمر الحرس", Color("#55b9cd"), game_manager, "squad_order_cooldown", 0.45))
+    skills.add_child(_skill_tile("زر الفأرة", "ضربة", Color("#bd8048"), game_manager.player, "attack_cooldown", 0.48, ICON_ATTACK))
+    skills.add_child(_skill_tile("Q", "هلال", Color("#bf5360"), game_manager.player, "q_cooldown", 5.0, ICON_Q))
+    skills.add_child(_skill_tile("W", "صدّ", Color("#d09b52"), game_manager.player, "w_cooldown", 3.6, ICON_W))
+    skills.add_child(_skill_tile("E", "اندفاع", Color("#9d5d83"), game_manager.player, "e_cooldown", 5.0, ICON_E))
+    skills.add_child(_skill_tile("R", "العاصفة", Color("#e17a51"), game_manager.player, "r_cooldown", 18.0, ICON_R))
+    skills.add_child(_skill_tile("T", "أمر الحرس", Color("#55b9cd"), game_manager, "squad_order_cooldown", 0.45, ICON_T))
 
     keybind_panel = PanelContainer.new()
     keybind_panel.position = Vector2(26.0, 786.0)
@@ -275,9 +281,9 @@ func _build_hud() -> void:
     keybind_content.visible = false
     keybind_panel.add_child(keybind_content)
 
-func _skill_tile(key_text: String, action_text: String, tint: Color, source: Object, cooldown_property: String, cooldown_duration: float) -> Control:
+func _skill_tile(key_text: String, action_text: String, tint: Color, source: Object, cooldown_property: String, cooldown_duration: float, icon: Texture2D) -> Control:
     var tile = COOLDOWN_TILE_SCRIPT.new()
-    tile.configure(source, cooldown_property, cooldown_duration, key_text, action_text, tint)
+    tile.configure(source, cooldown_property, cooldown_duration, key_text, action_text, tint, icon)
     return tile
 
 func _toggle_keybind_strip() -> void:

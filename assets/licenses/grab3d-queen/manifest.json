@@ -1,0 +1,51 @@
+{
+ "slug": "queen",
+ "triangles": 541454,
+ "texture_px": 4096,
+ "triangles_light": 270727,
+ "texture_px_light": 1024,
+ "files": {
+  "glb": {
+   "name": "queen.glb",
+   "bytes": 20209028
+  },
+  "blend": {
+   "name": "queen.blend",
+   "bytes": 24516408
+  },
+  "fbx": {
+   "name": "queen.fbx",
+   "bytes": 34693932
+  },
+  "obj": {
+   "name": "queen-obj.zip",
+   "bytes": 15625845
+  },
+  "usdz": {
+   "name": "queen.usdz",
+   "bytes": 31570379
+  },
+  "glb_light": {
+   "name": "queen-light.glb",
+   "bytes": 8367512
+  },
+  "fbx_light": {
+   "name": "queen-light.fbx",
+   "bytes": 16546828
+  }
+ },
+ "extras": {
+  "license": "CC0-1.0",
+  "source": "grab3d.com",
+  "dimensions_m": "1.015 x 0.373 x 1.960",
+  "triangles": 541454,
+  "variant": "download",
+  "generator": "Created by grab3d",
+  "created": "2026-10-29"
+ },
+ "origin": {
+  "method": "ai-assisted",
+  "detail": "Base mesh and textures generated with an AI image-to-3D tool (Meshy), then cleaned up, scaled, textured and checked in Blender.",
+  "ai_content": true
+ }
+}
