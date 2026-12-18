@@ -12,12 +12,15 @@ var cooldown_cover: ColorRect
 var key_label: Label
 var action_label: Label
 var timer_label: Label
+var icon_texture: Texture2D
+var icon_view: TextureRect
 
-func configure(source: Object, property_name: String, duration: float, key_text: String, action_text: String, tint: Color) -> void:
+func configure(source: Object, property_name: String, duration: float, key_text: String, action_text: String, tint: Color, icon: Texture2D = null) -> void:
     cooldown_source = source
     cooldown_property = property_name
     cooldown_duration = maxf(duration, 0.01)
     accent = tint
+    icon_texture = icon
     custom_minimum_size = Vector2(96.0, 60.0)
     size = custom_minimum_size
     _build_contents(key_text, action_text)
@@ -28,15 +31,26 @@ func _build_contents(key_text: String, action_text: String) -> void:
     tile_background.add_theme_stylebox_override("panel", _style(Color(0.075, 0.085, 0.11, 0.94), Color(accent.r, accent.g, accent.b, 0.62)))
     add_child(tile_background)
 
+    if icon_texture != null:
+        icon_view = TextureRect.new()
+        icon_view.texture = icon_texture
+        icon_view.position = Vector2(33.0, 3.0)
+        icon_view.size = Vector2(30.0, 30.0)
+        icon_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+        icon_view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        icon_view.modulate = Color(1.12, 1.06, 0.94, 1.0)
+        icon_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        add_child(icon_view)
+
     key_label = _label(key_text, 17, accent, true)
-    key_label.position = Vector2(3.0, 3.0)
-    key_label.size = Vector2(90.0, 24.0)
-    key_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    key_label.position = Vector2(3.0, 2.0)
+    key_label.size = Vector2(30.0, 24.0)
+    key_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
     add_child(key_label)
 
     action_label = _label(action_text, 14, Color("#f0ece5"), false)
-    action_label.position = Vector2(3.0, 30.0)
-    action_label.size = Vector2(90.0, 21.0)
+    action_label.position = Vector2(3.0, 37.0)
+    action_label.size = Vector2(90.0, 19.0)
     action_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     add_child(action_label)
 

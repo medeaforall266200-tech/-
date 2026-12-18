@@ -1,6 +1,6 @@
 extends SceneTree
 
-const OUTPUT_PATH := "res://screenshots/art_showcase_1600x900.png"
+const OUTPUT_PATH := "res://screenshots/art_showcase_1600x900_final.png"
 
 func _initialize() -> void:
     root.size = Vector2i(1600, 900)

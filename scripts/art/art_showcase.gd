@@ -25,6 +25,7 @@ func _ready() -> void:
     _build_stage()
     _build_sekht_gate()
     _populate_gallery()
+    _build_pvfx_preview()
     _build_camera()
     _build_overlay()
     _build_audio_preview()
@@ -58,7 +59,7 @@ func _build_environment() -> void:
     environment.sky = sky
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     environment.ambient_light_color = Color("#635d69")
-    environment.ambient_light_energy = 0.28
+    environment.ambient_light_energy = 0.36
     environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     environment.fog_enabled = true
     environment.fog_mode = Environment.FOG_MODE_DEPTH
@@ -76,7 +77,7 @@ func _build_environment() -> void:
     key_light.name = "SunAshRim"
     key_light.rotation_degrees = Vector3(-38.0, -28.0, 0.0)
     key_light.light_color = Color("#e6a277")
-    key_light.light_energy = 0.78
+    key_light.light_energy = 0.9
     key_light.shadow_enabled = true
     key_light.directional_shadow_max_distance = 48.0
     add_child(key_light)
@@ -84,7 +85,7 @@ func _build_environment() -> void:
     fill.name = "LapisFill"
     fill.rotation_degrees = Vector3(26.0, 143.0, 0.0)
     fill.light_color = Color("#869abd")
-    fill.light_energy = 0.14
+    fill.light_energy = 0.22
     add_child(fill)
 
 func _build_stage() -> void:
@@ -185,48 +186,50 @@ func _build_sekht_gate() -> void:
         piece.rotation.y = float(index) * 0.47
 
 func _populate_gallery() -> void:
-    var npc_start_x := -10.5
-    var npc_spacing := 1.72
+    var npc_spacing := 2.05
+    var npc_start_x := -0.5 * float(npc_records.size() - 1) * npc_spacing
     for index in range(npc_records.size()):
         var profile: Dictionary = npc_records[index]
         var npc := FACTORY.build_npc(profile)
-        npc.position = Vector3(npc_start_x + float(index) * npc_spacing, 0.0, 0.7)
-        npc.scale = Vector3.ONE * (0.64 if str(profile.get("role", "")) == "combat_tutor" else 0.7)
+        npc.position = Vector3(npc_start_x + float(index) * npc_spacing, 0.0, 0.3)
+        npc.scale = Vector3.ONE * (0.8 if str(profile.get("role", "")) == "combat_tutor" else 0.92)
         npc.rotation.y = -0.08
         stage_root.add_child(npc)
         _add_nameplate(npc, str(profile.get("name_ar", profile.get("name_en", "NPC"))), Color("#e7cb9c"))
 
     var kain := FACTORY.build_kain()
     kain.name = "KainHeroShowcase_DecoupledVisualRoot"
-    kain.position = Vector3(0.0, 0.0, 1.65)
-    kain.scale = Vector3.ONE * 1.24
+    kain.position = Vector3(0.0, 0.0, 4.2)
+    kain.scale = Vector3.ONE * 1.2
     stage_root.add_child(kain)
     _add_nameplate(kain, "كاين  •  نصل البوابتين", Color("#ffbd83"), 2.52)
-    _add_slash_preview(kain, "res://assets/vfx/slash_jab_big.png", "JabSlash_CC0", Vector3(0.95, 1.35, 0.4), Color("#ffb278"))
+    _add_cethiel_slash_preview(kain)
 
-    for index in range(enemy_records.size()):
-        var profile: Dictionary = enemy_records[index]
+    var visible_enemy_count := 0
+    for profile_value in enemy_records:
+        var profile: Dictionary = profile_value
         var art_profile := str(profile.get("art_profile", ""))
         if art_profile == "sun_throne_usurper":
             continue
         var enemy := FACTORY.build_boss(profile) if art_profile == "ash_gate_boss" else FACTORY.build_enemy(profile)
-        var enemy_x := 3.0 + float(index) * 2.05
-        enemy.position = Vector3(enemy_x, 0.0, 0.35)
-        enemy.scale = Vector3.ONE * (1.14 if art_profile == "ash_gate_boss" else 0.76)
+        var enemy_x := -4.8 + float(visible_enemy_count) * 2.4
+        enemy.position = Vector3(enemy_x, 0.0, -3.4)
+        enemy.scale = Vector3.ONE * (1.25 if art_profile == "ash_gate_boss" else 1.0)
         enemy.rotation.y = 0.06
         stage_root.add_child(enemy)
         _add_nameplate(enemy, str(profile.get("name_ar", profile.get("name_en", "Enemy"))), Color("#e8a69a"), 2.36)
+        visible_enemy_count += 1
 
     var sen_amon_profile := {"id": "sen_amon", "art_profile": "sun_throne_usurper"}
     var usurper := FACTORY.build_enemy(sen_amon_profile)
-    usurper.position = Vector3(12.8, 0.0, -2.8)
-    usurper.scale = Vector3.ONE * 0.95
+    usurper.position = Vector3(7.2, 0.0, -4.4)
+    usurper.scale = Vector3.ONE * 0.92
     stage_root.add_child(usurper)
     _add_nameplate(usurper, "سن-آمون  •  ظل العرش", Color("#ff866b"), 2.55)
 
     var sphinx_altar := Node3D.new()
     sphinx_altar.name = "CombatTutorMarker"
-    sphinx_altar.position = Vector3(-1.65, 0.0, -3.0)
+    sphinx_altar.position = Vector3(-7.5, 0.0, 0.0)
     stage_root.add_child(sphinx_altar)
     var training_ring := TorusMesh.new()
     training_ring.inner_radius = 0.78
@@ -240,11 +243,11 @@ func _build_camera() -> void:
     showcase_camera = Camera3D.new()
     showcase_camera.name = "ArtShowcaseIsometricCamera"
     showcase_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-    showcase_camera.size = 16.5
-    showcase_camera.position = Vector3(0.0, 12.7, 22.5)
+    showcase_camera.size = 12.4
+    showcase_camera.position = Vector3(0.0, 11.3, 18.0)
     showcase_camera.current = true
     add_child(showcase_camera)
-    showcase_camera.look_at(Vector3(0.0, 2.25, -0.8), Vector3.UP)
+    showcase_camera.look_at(Vector3(0.0, 2.3, -0.8), Vector3.UP)
 
 func _build_overlay() -> void:
     var layer := CanvasLayer.new()
@@ -321,6 +324,95 @@ func _add_slash_preview(parent: Node3D, texture_path: String, node_name: String,
     slash.position = position_value
     parent.add_child(slash)
 
+func _add_cethiel_slash_preview(parent: Node3D) -> void:
+    var slash := AnimatedSprite3D.new()
+    slash.name = "CethielClassicSlash_CC0_Animated"
+    slash.sprite_frames = SpriteFrames.new()
+    slash.sprite_frames.add_animation("slash")
+    slash.sprite_frames.set_animation_speed("slash", 20.0)
+    slash.sprite_frames.set_animation_loop("slash", true)
+    for frame_index in range(1, 13):
+        var frame_path := "res://assets/egypt_art/vfx/cethiel_classic/frame_%02d.png" % frame_index
+        var frame_texture := ResourceLoader.load(frame_path) as Texture2D
+        if frame_texture != null:
+            slash.sprite_frames.add_frame("slash", frame_texture)
+    slash.animation = "slash"
+    slash.pixel_size = 0.012
+    slash.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    slash.no_depth_test = true
+    slash.modulate = Color("#ffbd83")
+    slash.position = Vector3(0.95, 1.35, 0.4)
+    parent.add_child(slash)
+    slash.play()
+
+func _build_pvfx_preview() -> void:
+    var display := Node3D.new()
+    display.name = "PVFXFoundry_ParryAndTelegraph_Display"
+    display.position = Vector3(-7.4, 0.0, 4.6)
+    display.scale = Vector3.ONE * 0.72
+    stage_root.add_child(display)
+
+    var plinth := CylinderMesh.new()
+    plinth.top_radius = 1.35
+    plinth.bottom_radius = 1.48
+    plinth.height = 0.18
+    var plinth_node := _mesh(display, "PVFXShowcaseObsidianPlinth", plinth, Vector3(0.0, 0.09, 0.0), OBSIDIAN)
+    plinth_node.rotation.x = 0.0
+    var inlay := TorusMesh.new()
+    inlay.inner_radius = 1.18
+    inlay.outer_radius = 1.24
+    inlay.rings = 48
+    inlay.ring_segments = 8
+    var inlay_node := _mesh(display, "PVFXShowcaseCopperInlay", inlay, Vector3(0.0, 0.19, 0.0), COPPER)
+    inlay_node.rotation.x = PI * 0.5
+
+    var telegraph := _make_pvfx_animation("PVFX_AOE_CircleWarn_Amber", "res://assets/egypt_art/vfx/pvfx/telegraph/frames", 19, 65.0, true)
+    telegraph.pixel_size = 0.022
+    telegraph.position = Vector3(-0.66, 0.24, 0.0)
+    telegraph.rotation.x = -PI * 0.5
+    telegraph.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+    display.add_child(telegraph)
+    telegraph.play()
+
+    var parry := _make_pvfx_animation("PVFX_Parry_Lit", "res://assets/egypt_art/vfx/pvfx/parry/frames", 13, 60.0, true)
+    parry.pixel_size = 0.031
+    parry.position = Vector3(0.63, 1.05, -0.02)
+    display.add_child(parry)
+    parry.play()
+
+    var caption := Label3D.new()
+    caption.name = "PVFXShowcaseCaption"
+    caption.text = "PVFX  •  تحذير هجوم / صدّ"
+    caption.font = FONT_BOLD
+    caption.font_size = 28
+    caption.pixel_size = 0.009
+    caption.outline_size = 6
+    caption.outline_modulate = Color(0.025, 0.025, 0.035, 0.95)
+    caption.modulate = Color("#f2c77e")
+    caption.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    caption.no_depth_test = true
+    caption.position = Vector3(0.0, 1.68, 0.0)
+    display.add_child(caption)
+
+func _make_pvfx_animation(node_name: String, frames_dir: String, frame_count: int, frame_ms: float, loop: bool) -> AnimatedSprite3D:
+    var sprite := AnimatedSprite3D.new()
+    sprite.name = node_name
+    sprite.sprite_frames = SpriteFrames.new()
+    sprite.sprite_frames.add_animation("effect")
+    sprite.sprite_frames.set_animation_speed("effect", 1000.0 / frame_ms)
+    sprite.sprite_frames.set_animation_loop("effect", loop)
+    for index in range(1, frame_count + 1):
+        var frame_path := "%s/frame_%02d.png" % [frames_dir, index]
+        var texture := ResourceLoader.load(frame_path) as Texture2D
+        if texture != null:
+            sprite.sprite_frames.add_frame("effect", texture)
+        else:
+            push_warning("PVFX showcase frame is missing: " + frame_path)
+    sprite.animation = "effect"
+    sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    sprite.no_depth_test = true
+    return sprite
+
 func _build_audio_preview() -> void:
     preview_swing = AudioStreamPlayer.new()
     preview_swing.name = "PreviewAudio_CombatSwing"
@@ -344,7 +436,7 @@ func _add_nameplate(target: Node3D, text_value: String, tint: Color, height: flo
     label.name = "ArtNameplate"
     label.text = text_value
     label.font = FONT_BOLD
-    label.font_size = 32
+    label.font_size = 29
     label.pixel_size = 0.008
     label.outline_size = 7
     label.outline_modulate = Color(0.025, 0.025, 0.035, 0.95)
