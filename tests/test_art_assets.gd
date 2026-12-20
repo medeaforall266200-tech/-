@@ -159,6 +159,10 @@ func _check_textures_and_audio() -> void:
         "res://assets/egypt_art/vfx/cethiel_classic/frame_01.png",
         "res://assets/egypt_art/vfx/pvfx/telegraph/frames/frame_01.png",
         "res://assets/egypt_art/vfx/pvfx/parry/frames/frame_01.png",
+        "res://assets/egypt_art/vfx/kenney/star_01.png",
+        "res://assets/egypt_art/vfx/kenney/smoke_03.png",
+        "res://assets/egypt_art/vfx/kenney/star_01_alpha.png",
+        "res://assets/egypt_art/vfx/kenney/smoke_03_alpha.png",
     ]
     for path in paths:
         if not ResourceLoader.exists(path) or ResourceLoader.load(path) == null:
@@ -348,6 +352,15 @@ func _check_showcase_and_sockets() -> void:
         var effect := showcase.find_child(effect_name, true, false) as AnimatedSprite3D
         if effect == null or effect.sprite_frames == null or effect.sprite_frames.get_frame_count(effect.animation) == 0:
             failures.append("Showcase VFX is missing animation frames: " + effect_name)
+    for particle_name in ["Kenney_CC0_AshEmbers", "Kenney_CC0_AshSmoke"]:
+        var particles := showcase.find_child(particle_name, true, false) as GPUParticles3D
+        if particles == null or not particles.emitting or particles.draw_pass_1 == null:
+            failures.append("Showcase is missing the Kenney CC0 particle system: " + particle_name)
+            continue
+        var quad := particles.draw_pass_1 as QuadMesh
+        var material := quad.material as StandardMaterial3D if quad != null else null
+        if material == null or material.albedo_texture == null:
+            failures.append("Kenney particle draw pass is missing its source texture: " + particle_name)
     for model_name in ["CC0_Golem", "CC0_AnimatedWoman", "CC0_DesertQueen", "CC0_AnubisWarrior", "CC0_NileBrideQueen", "CC0_EgyptianPharaoh", "CC0_Sphinx"]:
         if showcase.find_child(model_name, true, false) == null:
             failures.append("Showcase is missing selected external model: " + model_name)

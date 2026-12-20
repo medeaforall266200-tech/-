@@ -77,3 +77,14 @@
 - تحديث `assets/CREDITS.md` و`art_asset_manifest.json` ببيانات المصدر والترخيص والتفاصيل، وإضافة اختبار يثبت عدد المثلثات والخامة وغياب الهيكل/الحركة. أُزيح موضع أبو الهول في معرض الفن فقط ليظهر بجانب كاين من غير تغيير منطق اللعب.
 - اجتاز `tests/test_art_assets.gd` و`tests/test_hud_icons.gd` على Godot 4.7.2، ونجح استيراد المشروع وتشغيل المشهد الرئيسي headless وتحليل ملفات JSON و`git diff --check`.
 - لقطة المعرض الجديدة بدقة 1600×900: `screenshots/art_showcase_1600x900_v042.png`. التحذير المرئي الوحيد عند الالتقاط من X11/llvmpipe أن تغيير V-Sync غير مدعوم.
+
+
+### v0.4.3 — Kenney CC0 Ash VFX
+
+- بعد فحص Kenney Particle Pack وتجربة خاماته داخل مشهد المعرض الفعلي، أُضيف نظاما GPUParticles3D لمعاينة شرر الرماد والدخان في معرض الفن فقط؛ لم يتغير منطق اللعب أو مؤثرات القتال.
+- المصدر: Kenney Vleugels، حزمة Particle Pack، رخصة CC0 1.0. أُضيفت الخامّتان الأصليتان `star_01.png` و`smoke_03.png` ونسختان مشتقتان `star_01_alpha.png` و`smoke_03_alpha.png`.
+- طريقة التحويل: إنشاء صور RGBA مشتقة وجعل قيمة grayscale/luminance في الأصل قناة alpha؛ أزيل بذلك الصندوق الأسود المعتم من عرض الخامتين في Godot/GL Compatibility. احتُفظ بالأصلين كما هما، وأُضيف ملف الترخيص الأصلي.
+- توثيق المصدر والرخصة ومسارات الأصل والمشتقات في `assets/CREDITS.md` و`assets/egypt_art/art_asset_manifest.json`؛ ونسخة الترخيص في `assets/licenses/kenney-particle-pack/LICENSE.txt`.
+- Godot 4.7.2: نجح استيراد الأصول، واختبار `tests/test_art_assets.gd` واختبار `tests/test_hud_icons.gd` وتشغيل المشهد الرئيسي headless وتحليل ملفات JSON الخمسة و`git diff --check`.
+- لقطة المشهد الفعلية الجديدة 1600×900: `screenshots/art_showcase_1600x900_kenney_vfx.png`. تحذير X11/llvmpipe الوحيد عند الالتقاط هو عدم دعم تغيير V-Sync.
+- لم يُعتمد أي نموذج شخصية جديد في هذه المرحلة؛ الأدوار التي لم يظهر لها أصل مستوفٍ للرخصة والملف الفعلي والتحسن البصري بقيت كما هي.
