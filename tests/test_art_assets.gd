@@ -23,12 +23,14 @@ const RIGGED_EXPECTATIONS := {
     "golem": {"minimum_bones": 50, "clips": ["idle", "smash", "walk"]},
     "animated_woman": {"minimum_bones": 50, "clips": ["idle", "walk", "run"]},
     "desert_queen": {"minimum_bones": 20, "clips": ["walk", "run"]},
+    "cozy_villager_blacksmith": {"minimum_bones": 19, "clips": ["idle", "walk", "run", "wave", "jump"]},
 }
 const STATIC_MODELS: Array[String] = ["anubis_warrior", "egyptian_queen_statue", "egyptian_pharaoh", "sphinx"]
 const MANDATORY_CREDITS_FILES: Array[String] = [
     "golem.glb", "ghost.glb", "animated_woman.glb", "desert_queen.glb",
     "egyptian_queen_statue.glb", "egyptian_pharaoh.glb", "anubis_warrior.glb",
     "sphinx.glb", "mummy_case.glb", "mummy.glb", "mudeater.glb", "monk.glb", "bartender.glb",
+    "cozy_villager_blacksmith.glb",
 ]
 
 var failures: Array[String] = []
@@ -231,7 +233,7 @@ func _check_external_model_quality() -> void:
             failures.append("Ghost is documented as a static pose but has unexpected animation tracks")
         ghost.free()
 
-    for asset_name in ["sphinx", "mummy_case", "mummy", "mudeater", "monk", "bartender"]:
+    for asset_name in ["sphinx", "mummy_case", "mummy", "mudeater", "monk", "bartender", "cozy_villager_blacksmith"]:
         var model := _load_model(EXTERNAL_DIR + asset_name + ".glb")
         if model != null:
             model.free()
@@ -253,8 +255,14 @@ func _check_external_assignments() -> void:
         failures.append("Merit does not use the inspected Bartender GLB")
     scribe.free()
     var smith := EgyptArtFactory.build_npc({"id": "horus_aa", "art_profile": "blind_forge_smith", "palette": {}})
-    if smith.find_child("CC0_Monk", true, false) == null:
-        failures.append("Horus-Aa does not use the inspected Monk GLB")
+    if smith.find_child("CC0_CozyBlacksmith", true, false) == null:
+        failures.append("Horus-Aa does not use the inspected Grab3D Blacksmith GLB")
+    if smith.find_child("CC0_Monk", true, false) != null:
+        failures.append("Generic Monk remains alongside the Horus-Aa blacksmith GLB")
+    if smith.find_child("Blindfold", true, false) == null:
+        failures.append("Horus-Aa blacksmith is missing its locally authored blindfold")
+    if smith.find_child("ForgeApron", true, false) != null:
+        failures.append("Procedural apron duplicates the blacksmith's source apron")
     smith.free()
 
     var merchant := EgyptArtFactory.build_npc({"id": "nefret", "art_profile": "oasis_gem_merchant", "palette": {}})
@@ -361,7 +369,7 @@ func _check_showcase_and_sockets() -> void:
         var material := quad.material as StandardMaterial3D if quad != null else null
         if material == null or material.albedo_texture == null:
             failures.append("Kenney particle draw pass is missing its source texture: " + particle_name)
-    for model_name in ["CC0_Golem", "CC0_AnimatedWoman", "CC0_DesertQueen", "CC0_AnubisWarrior", "CC0_NileBrideQueen", "CC0_EgyptianPharaoh", "CC0_Sphinx"]:
+    for model_name in ["CC0_Golem", "CC0_AnimatedWoman", "CC0_DesertQueen", "CC0_AnubisWarrior", "CC0_NileBrideQueen", "CC0_EgyptianPharaoh", "CC0_Sphinx", "CC0_CozyBlacksmith"]:
         if showcase.find_child(model_name, true, false) == null:
             failures.append("Showcase is missing selected external model: " + model_name)
     var kain := showcase.find_child("KainHeroShowcase_DecoupledVisualRoot", true, false) as Node3D

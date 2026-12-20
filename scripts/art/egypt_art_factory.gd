@@ -98,8 +98,8 @@ static func build_npc(profile: Dictionary) -> Node3D:
             external_character = "bartender"
             external_instance = "CC0_Bartender"
         "blind_forge_smith":
-            external_character = "monk"
-            external_instance = "CC0_Monk"
+            external_character = "cozy_villager_blacksmith"
+            external_instance = "CC0_CozyBlacksmith"
         "oasis_gem_merchant":
             external_character = "animated_woman"
             external_instance = "CC0_AnimatedWoman"
@@ -114,7 +114,7 @@ static func build_npc(profile: Dictionary) -> Node3D:
         _human_base(rig, cloth, accent, skin, character_model)
     if art_profile == "oasis_gem_merchant" and has_external:
         _style_gem_trader_model(rig)
-    elif external_character not in ["desert_queen"]:
+    elif external_character not in ["desert_queen", "cozy_villager_blacksmith"]:
         _box(rig, "RoleBelt", Vector3(0.65, 0.13, 0.34), Vector3(0.0, 0.78, 0.05), COPPER)
         var hood := CylinderMesh.new()
         hood.top_radius = 0.28
@@ -131,9 +131,7 @@ static func build_npc(profile: Dictionary) -> Node3D:
             _add_scroll(rig, Vector3(0.52, 0.95, 0.34))
             _box(rig, "ScribeShoulderMantle", Vector3(0.78, 0.12, 0.36), Vector3(0.0, 1.5, 0.0), LAPIS)
         "blind_forge_smith":
-            _box(rig, "ForgeApron", Vector3(0.55, 0.68, 0.14), Vector3(0.0, 1.05, 0.28), OBSIDIAN)
-            _box(rig, "Blindfold", Vector3(0.48, 0.09, 0.38), Vector3(0.0, 1.82, 0.16), CRIMSON)
-            _add_hammer(rig, Vector3(0.57, 0.95, 0.38))
+            _box(rig, "Blindfold", Vector3(0.48, 0.08, 0.055), Vector3(0.0, 1.66, 0.4), CRIMSON)
             _gem(rig, "AnvilResonance", Vector3(0.0, 1.18, 0.4), SHARD, 0.09)
         "oasis_gem_merchant":
             _box(rig, "GemSatchel", Vector3(0.45, 0.5, 0.32), Vector3(-0.42, 1.02, -0.05), COPPER)
@@ -381,6 +379,7 @@ static func _tint_external_model(model: Node3D, tint: Color) -> void:
 static func _play_external_showcase_animation(visual: Node3D, asset_name: String) -> void:
     var preferred: Array[String] = []
     match asset_name:
+        "cozy_villager_blacksmith": preferred = ["idle"]
         "monk": preferred = ["stand", "idle.000", "idle.001"]
         "bartender": preferred = ["t-pose", "stand", "idle", "sitting1"]
         "mudeater": preferred = ["stand", "idle", "walk_male_l"]

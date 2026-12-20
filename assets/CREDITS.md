@@ -14,6 +14,7 @@
 | أبو الهول (`egypt_art/external/sphinx.glb` وخرائطه) | Mint | CC0 1.0 | [Mint — Great Sphinx Statue](https://mint.gg/free-3d-models/great-sphinx-statue). نموذج Mint وخاماته المضمّنة؛ 19,786 مثلثاً، mesh واحد وثلاث صور texture؛ ثابت بلا هيكل أو AnimationPlayer، ويحل محل نسخة Pixor ذات 752 مثلثاً. |
 | صندوق المومياء (`egypt_art/external/mummy_case.glb`) | Frakassets / Pixor | CC0 | [Pixor — Mummy Case](https://pixor.art/library/desert/mummy-case/). أصل مضمّن لكنه غير مربوط حالياً بمصنع الشخصيات. |
 | Monk وBartender (`egypt_art/external/monk.glb`, `bartender.glb`) | CDmir | CC0 | [OpenGameArt — Monk](https://opengameart.org/content/monk) · [Bartender](https://opengameart.org/content/bartender). |
+| حداد حورس-آع (`egypt_art/external/cozy_villager_blacksmith.glb`) | Grab3D (بيان الأصل: Created by Grab3D؛ لا يُذكر اسم مؤلف فردي) | CC0 1.0 | [Grab3D — Cozy Villager Blacksmith](https://grab3d.com/models/characters/cozy-villager-blacksmith/) · [CC0 deed](https://creativecommons.org/publicdomain/zero/1.0/) · [نص الترخيص وإفصاح المصدر](licenses/grab3d-blacksmith/LICENSE.txt). ملف GLB مهيكل، 19 joint و12,700 مثلث، مع مقاطع idle/walk/run/wave/jump؛ الهندسة والخامات إجرائية وغير مولّدة بالذكاء الاصطناعي، مع مساعدة AI في كتابة سكربتات التوليد. حُلّ محل راهب عام؛ أضيفت عصابة عين محلية واستُخدم idle الأصلي فقط، دون اختراع حركة طرق/حدادة. |
 | Mudeater (`egypt_art/external/mudeater.glb`) | CDmir | CC0 | [OpenGameArt — Mudeater Animated](https://opengameart.org/content/mudeater-animated). |
 | المومياء المهيكلة وخرائطها (`egypt_art/external/mummy.glb`) | Grab3D | CC0 | [Grab3D — Mummy](https://grab3d.com/models/creatures/mummy/). إفصاح مساعدة الذكاء الاصطناعي وسجل المصدر محفوظان في [`licenses/grab3d-mummy/`](licenses/grab3d-mummy/). |
 | شخصيات Kain وNPC العامة (`models/characters/*.glb`) | System G6 / Qoma | CC0 | [OpenGameArt — Modular RPG Characters](https://opengameart.org/content/modular-rpg-characters). تُستخدم النماذج العامة كفولباك فقط حين لا يتوفر أصل الشخصية المختار. |
@@ -31,7 +32,7 @@
 
 - الأصول الخارجية موصولة بمصنع الفن ومعرض `scenes/art_showcase.tscn`، ولا يوجد تعديل على منطق القتال أو متحكمات اللعب. لا نزعم أن أصول المعرض استبدلت شخصيات التشغيل الفعلية في `scripts/player.gd` أو `scripts/enemy.gd` أو `scripts/game.gd`.
 - أصول Mint الأربعة الثابتة (الملكة والفرعون وأنوبيس وأبو الهول) تعرض بوضعها الأصلي داخل المعرض ولا تُقدَّم على أنها شخصيات متحركة. الرداء المائي والملحقات الظاهرة على عروس النيل عناصر محلية منفصلة.
-- الأصول المهيكلة المستخدمة للعرض هي Golem وAnimated Woman وDesert Queen؛ اختبارات الفن تتحقق من عظامها وحركاتها. نموذج Ghost مهيكل لكنه بلا مقاطع حركة.
+- الأصول المهيكلة المستخدمة للعرض تشمل Golem وAnimated Woman وDesert Queen وCozy Villager Blacksmith؛ اختبارات الفن تتحقق من عظامها ومقاطعها الأصلية. نموذج Ghost مهيكل لكنه بلا مقاطع حركة.
 - Witch وWorker وAncient Egyptian Soldier لم تُعتمد، ولم تُضف إلى المستودع أو الاعتمادات.
 - معاينة الصوت في المعرض فقط: `F6` للضربة و`F7` للسحر. هذا لا يضيف أي اعتماد شبكي أو مدفوع.
 - أصول Godot والخطوط موثقة في [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md).
