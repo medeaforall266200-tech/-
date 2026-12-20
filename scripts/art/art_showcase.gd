@@ -26,6 +26,7 @@ func _ready() -> void:
     _build_sekht_gate()
     _populate_gallery()
     _build_pvfx_preview()
+    _build_kenney_vfx_preview()
     _build_camera()
     _build_overlay()
     _build_audio_preview()
@@ -396,6 +397,132 @@ func _build_pvfx_preview() -> void:
     caption.no_depth_test = true
     caption.position = Vector3(0.0, 1.68, 0.0)
     display.add_child(caption)
+
+func _build_kenney_vfx_preview() -> void:
+    var display := Node3D.new()
+    display.name = "Kenney_CC0_AshVFX_Display"
+    display.position = Vector3(7.25, 0.0, 1.45)
+    stage_root.add_child(display)
+
+    var plinth := CylinderMesh.new()
+    plinth.top_radius = 1.05
+    plinth.bottom_radius = 1.18
+    plinth.height = 0.16
+    _mesh(display, "KenneyVFX_ObsidianPlinth", plinth, Vector3(0.0, 0.08, 0.0), OBSIDIAN)
+
+    var inlay := TorusMesh.new()
+    inlay.inner_radius = 0.88
+    inlay.outer_radius = 0.94
+    inlay.rings = 40
+    inlay.ring_segments = 8
+    var inlay_node := _mesh(display, "KenneyVFX_CopperInlay", inlay, Vector3(0.0, 0.17, 0.0), COPPER)
+    inlay_node.rotation.x = PI * 0.5
+
+    _add_kenney_particle_system(display, {
+        "name": "Kenney_CC0_AshEmbers",
+        "texture": "res://assets/egypt_art/vfx/kenney/star_01_alpha.png",
+        "tint": Color("#ffc17b"),
+        "emission": Color("#ff744b"),
+        "emission_energy": 1.0,
+        "amount": 18,
+        "lifetime": 1.55,
+        "preprocess": 1.55,
+        "radius": 0.12,
+        "speed_min": 0.28,
+        "speed_max": 0.82,
+        "gravity_y": -0.34,
+        "spread": 32.0,
+        "scale_min": 0.36,
+        "scale_max": 0.68,
+        "quad_size": 0.36,
+        "alpha_peak": 0.92,
+        "material_alpha": 0.92,
+    })
+    _add_kenney_particle_system(display, {
+        "name": "Kenney_CC0_AshSmoke",
+        "texture": "res://assets/egypt_art/vfx/kenney/smoke_03_alpha.png",
+        "tint": Color("#aaa3a2"),
+        "emission": Color.BLACK,
+        "emission_energy": 0.0,
+        "amount": 9,
+        "lifetime": 2.65,
+        "preprocess": 2.65,
+        "radius": 0.10,
+        "speed_min": 0.10,
+        "speed_max": 0.28,
+        "gravity_y": -0.12,
+        "spread": 18.0,
+        "scale_min": 0.72,
+        "scale_max": 1.35,
+        "quad_size": 0.80,
+        "alpha_peak": 0.38,
+        "material_alpha": 0.84,
+    })
+
+    var caption := Label3D.new()
+    caption.name = "KenneyVFXShowcaseCaption"
+    caption.text = "KENNEY VFX  •  شرر الرماد"
+    caption.font = FONT_BOLD
+    caption.font_size = 26
+    caption.pixel_size = 0.009
+    caption.outline_size = 6
+    caption.outline_modulate = Color(0.025, 0.025, 0.035, 0.95)
+    caption.modulate = Color("#f2c77e")
+    caption.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    caption.no_depth_test = true
+    caption.position = Vector3(0.0, 2.15, 0.0)
+    display.add_child(caption)
+
+func _add_kenney_particle_system(parent: Node3D, config: Dictionary) -> void:
+    var particles := GPUParticles3D.new()
+    particles.name = String(config["name"])
+    particles.amount = int(config["amount"])
+    particles.lifetime = float(config["lifetime"])
+    particles.preprocess = float(config["preprocess"])
+    particles.emitting = true
+    particles.visibility_aabb = AABB(Vector3(-1.6, -0.45, -1.6), Vector3(3.2, 4.0, 3.2))
+    particles.position = Vector3(0.0, 0.28, 0.0)
+
+    var process := ParticleProcessMaterial.new()
+    process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+    process.emission_sphere_radius = float(config["radius"])
+    process.direction = Vector3.UP
+    process.spread = float(config["spread"])
+    process.initial_velocity_min = float(config["speed_min"])
+    process.initial_velocity_max = float(config["speed_max"])
+    process.gravity = Vector3(0.0, float(config["gravity_y"]), 0.0)
+    process.scale_min = float(config["scale_min"])
+    process.scale_max = float(config["scale_max"])
+
+    var tint: Color = config["tint"]
+    var peak_alpha := float(config["alpha_peak"])
+    var fade := Gradient.new()
+    fade.add_point(0.0, Color(1.0, 1.0, 1.0, 0.0))
+    fade.add_point(0.12, Color(1.0, 1.0, 1.0, peak_alpha))
+    fade.add_point(0.78, Color(1.0, 1.0, 1.0, peak_alpha * 0.78))
+    fade.add_point(1.0, Color(1.0, 1.0, 1.0, 0.0))
+    var fade_texture := GradientTexture1D.new()
+    fade_texture.gradient = fade
+    process.color_ramp = fade_texture
+    particles.process_material = process
+
+    var quad := QuadMesh.new()
+    var quad_size := float(config["quad_size"])
+    quad.size = Vector2(quad_size, quad_size)
+    var material := StandardMaterial3D.new()
+    material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+    material.albedo_texture = ResourceLoader.load(String(config["texture"])) as Texture2D
+    material.albedo_color = Color(tint.r, tint.g, tint.b, float(config["material_alpha"]))
+    var emission_energy := float(config["emission_energy"])
+    if emission_energy > 0.0:
+        material.emission_enabled = true
+        material.emission = config["emission"]
+        material.emission_energy_multiplier = emission_energy
+    quad.material = material
+    particles.draw_pass_1 = quad
+    parent.add_child(particles)
 
 func _make_pvfx_animation(node_name: String, frames_dir: String, frame_count: int, frame_ms: float, loop: bool) -> AnimatedSprite3D:
     var sprite := AnimatedSprite3D.new()
