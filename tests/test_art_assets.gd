@@ -231,6 +231,80 @@ func _check_data_contract() -> void:
     for asset_id in required_combat_licenses:
         if str(combat_asset_licenses.get(asset_id, "")) != str(required_combat_licenses[asset_id]):
             failures.append("Combat asset source/license is missing or changed in manifest: " + asset_id)
+    _check_character_model_audit(manifest)
+
+func _check_character_model_audit(manifest: Dictionary) -> void:
+    var audit_value = manifest.get("character_model_audit", {})
+    if not audit_value is Dictionary:
+        failures.append("Character model audit record is missing or malformed")
+        return
+    var audit: Dictionary = audit_value
+    if str(audit.get("status", "")) != "no_replacements_accepted":
+        failures.append("Character audit must state that no replacement was accepted")
+    if str(audit.get("engine", "")) != "Godot 4.7.2":
+        failures.append("Character audit did not record the verified Godot version")
+
+    var expected_paths := {
+        "kain_visual": "res://assets/models/characters/kain_sekht.glb",
+        "sen_amon": EXTERNAL_DIR + "egyptian_pharaoh.glb",
+        "ka_double": EXTERNAL_DIR + "anubis_warrior.glb",
+        "nile_bride": EXTERNAL_DIR + "egyptian_queen_statue.glb",
+    }
+    var actual_assets := {}
+    for asset_value in manifest.get("assets", []):
+        if asset_value is Dictionary:
+            var asset: Dictionary = asset_value
+            actual_assets[str(asset.get("id", ""))] = asset
+    var audited_roles := {}
+    for role_value in audit.get("roles", []):
+        if role_value is Dictionary:
+            var role: Dictionary = role_value
+            audited_roles[str(role.get("id", ""))] = role
+    for role_id in expected_paths.keys():
+        if not actual_assets.has(role_id):
+            failures.append("Character role disappeared from the manifest: " + str(role_id))
+            continue
+        if str(actual_assets[role_id].get("model_path", "")) != str(expected_paths[role_id]):
+            failures.append("Character assignment changed despite no accepted replacement: " + str(role_id))
+        if not audited_roles.has(role_id):
+            failures.append("Character audit is missing role: " + str(role_id))
+            continue
+        var role_record: Dictionary = audited_roles[role_id]
+        if str(role_record.get("status", "")) != "kept_existing":
+            failures.append("Character audit does not mark the existing role as retained: " + str(role_id))
+        if str(role_record.get("model_path", "")) != str(expected_paths[role_id]):
+            failures.append("Character audit path disagrees with the manifest assignment: " + str(role_id))
+
+    var rejected_candidates := {}
+    for candidate_value in audit.get("rejected_candidates", []):
+        if candidate_value is Dictionary:
+            var candidate: Dictionary = candidate_value
+            rejected_candidates[str(candidate.get("id", ""))] = candidate
+    var bride_candidate: Dictionary = rejected_candidates.get("hooded_horror_woman", {})
+    if bride_candidate.is_empty():
+        failures.append("Character audit is missing the inspected Nile Bride candidate")
+    else:
+        if str(bride_candidate.get("license", "")) != "CC BY 4.0":
+            failures.append("Hooded Horror Woman's exact license is missing from the audit")
+        if int(bride_candidate.get("mesh_count", 0)) != 1 or int(bride_candidate.get("material_count", 0)) != 1:
+            failures.append("Hooded Horror Woman's downloaded mesh/material structure is not recorded")
+        if int(bride_candidate.get("embedded_texture_count", 0)) != 1 or str(bride_candidate.get("embedded_texture_format", "")) != "WebP":
+            failures.append("Hooded Horror Woman's embedded texture structure is not recorded")
+        if int(bride_candidate.get("joint_count", 0)) != 25:
+            failures.append("Hooded Horror Woman's downloaded rig structure is not recorded")
+        if bride_candidate.get("actual_animation_clips", []) != ["Run"]:
+            failures.append("Hooded Horror Woman's actual embedded animation clips are not recorded")
+        if str(bride_candidate.get("godot_import_status", "")) != "failed":
+            failures.append("Hooded Horror Woman's failed Godot import is not recorded")
+    var failed_candidate_path := EXTERNAL_DIR + "hooded_horror_woman_candidate.glb"
+    if ResourceLoader.exists(failed_candidate_path):
+        failures.append("The rejected, non-importable Hooded Horror Woman candidate must not be packaged")
+    for asset_value in manifest.get("assets", []):
+        if not asset_value is Dictionary:
+            continue
+        var asset: Dictionary = asset_value
+        if str(asset.get("model_path", "")) == failed_candidate_path:
+            failures.append("A rejected candidate was added to the shipped asset manifest")
 
 func _check_external_model_quality() -> void:
     for asset_name in RIGGED_EXPECTATIONS.keys():

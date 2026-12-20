@@ -36,3 +36,15 @@
 - Witch وWorker وAncient Egyptian Soldier لم تُعتمد، ولم تُضف إلى المستودع أو الاعتمادات.
 - أيقونات الهجوم وQ/W/E/R/T الحالية CC0 ومستخدمة بالفعل في HUD؛ لم يظهر بديل مرخّص أفضل بوضوح، فبقيت كما هي. تبقى `F6` للضربة و`F7` للسحر معاينة صوتية في المعرض، بينما تُشغَّل أصوات CC-BY المحددة أيضاً عند أحداث القتال المذكورة أعلاه؛ لا اعتماد شبكي أو مدفوع.
 - أصول Godot والخطوط موثقة في [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md).
+
+## تدقيق نماذج الشخصيات — مرشحون لم يُضمّنوا
+
+لم يجتز أي مرشح جديد جميع شروط المصدر والرخصة والملف الفعلي والهيكل والحركات واستيراد Godot والمعاينة والتحسن البصري. لذلك بقيت تعيينات Kain وسن-آمون والقرين وعروس النيل كما هي، ولم يُضف أي ملف مرشح إلى المشروع.
+
+- **Kain:** نماذج [Stylized Warrior](https://mint.gg/free-3d-models/stylized-warrior-character) (19,724 مثلثاً)، [Skeleton Warrior](https://mint.gg/free-3d-models/skeleton-warrior) (19,498)، و[Anime Samurai](https://mint.gg/free-3d-models/anime-samurai-character) (18,560) من Mint برخصة CC0 1.0. الملفات التي فُحصت ثابتة بلا هيكل أو مقاطع حركة، ولا تقدّم ملاءمة مصرية بصرية تتفوق على قاعدة Kain المهيكلة الحالية؛ لم تُعتمد.
+- **سن-آمون:** لم يظهر نموذج فرعون منفصل يجتاز التحقق. مومياء Grab3D المرخصة CC0 مستخدمة بالفعل لحارس الختم؛ لم نكرر النموذج نفسه على شخصية أخرى.
+- **القرين:** [God Anubis Art](https://models.codelove.in/models/tomb-chaser-1-god-anubis-art/) للمؤلف Gowtham، CC0 1.0، ثابتة بلا هيكل أو حركة، 1,468 مثلثاً؛ لا تمثل ترقية بصرية واضحة عن أنوبيس Mint الحالي، فبقيت مستبعدة.
+- **عروس النيل:** [Terrifying Hooded Horror Woman](https://sketchfab.com/3d-models/terrifying-hooded-horror-woman-f59d17be392f4494a5b85d927df48ffd) للمؤلف Purple.Point، CC BY 4.0. صفحة المرآة [Codelove](https://models.codelove.in/models/ghosts-hooded-horror-woman/) تعرض 10 حركات، لكن GLB الذي نُزّل فعلياً (695,840 بايت، SHA-256 يبدأ `981c90e8`) احتوى شبكة واحدة ومادة واحدة وخامة WebP واحدة وهيكلاً من 25 مفصلاً ومقطعاً واحداً فقط `Run`. فشل استيراده في Godot 4.7.2 بسبب `Buffer 1 has no data` وامتدادي `EXT_meshopt_compression` و`KHR_mesh_quantization` غير المدعومين؛ تعذرت معاينته داخل مشهد Godot، لذا لم يُدمج.
+- مرشحا [Ghost Lady](https://models.codelove.in/models/ghosts-ghost-lady/) لـKabrolkin و[Blood-Stained Spirit](https://models.codelove.in/models/ghosts-blood-stained-spirit/) لـadhamasalah يحملان CC BY 4.0 لكنهما ثابتان بلا حركة. أما [Devitalizer](https://models.codelove.in/models/ghosts-devitalizer/) لـShaxerTakkuY فرخصته CC BY-ND 4.0، فلا يطابق شرط الاقتصار على CC0 أو CC-BY دون بند ND.
+
+لقطة مقارنة الأدوار الحالية بعد هذا التدقيق: [`screenshots/character_model_audit_1600x900.png`](../screenshots/character_model_audit_1600x900.png). مقياس الأدوار موحّد في هذه اللقطة للمقارنة فقط؛ لا تعرض اللقطة المرشحين المرفوضين على أنها أصول مقبولة.

@@ -30,6 +30,28 @@
       {"event": "twin_tempest_ultimate_start", "visual_asset": "cethiel_combat_slash", "audio_asset": "darkness_spell", "visual_only": true}
     ]
   },
+  "character_model_audit": {
+    "status": "no_replacements_accepted",
+    "engine": "Godot 4.7.2",
+    "preview": "res://screenshots/character_model_audit_1600x900.png",
+    "roles": [
+      {"id": "kain_visual", "model_path": "res://assets/models/characters/kain_sekht.glb", "status": "kept_existing", "finding": "Mint candidates were static, unrigged, and not a clear Egyptian visual upgrade."},
+      {"id": "sen_amon", "model_path": "res://assets/egypt_art/external/egyptian_pharaoh.glb", "status": "kept_existing", "finding": "No distinct pharaoh candidate passed verification; the existing Grab3D Mummy is already assigned to the Seal Warden."},
+      {"id": "ka_double", "model_path": "res://assets/egypt_art/external/anubis_warrior.glb", "status": "kept_existing", "finding": "The verified CC0 alternative was a 1,468-triangle static mesh and not a visible upgrade."},
+      {"id": "nile_bride", "model_path": "res://assets/egypt_art/external/egyptian_queen_statue.glb", "status": "kept_existing", "finding": "The downloaded CC BY GLB failed Godot import and contained only a Run clip despite the page listing 10 animations."}
+    ],
+    "rejected_candidates": [
+      {"id": "mint_stylized_warrior", "role": "kain_visual", "source": "Mint", "source_url": "https://mint.gg/free-3d-models/stylized-warrior-character", "license": "CC0 1.0", "triangles": 19724, "rigged": false, "animation_clips": [], "status": "rejected_static_no_fit_upgrade"},
+      {"id": "mint_skeleton_warrior", "role": "kain_visual", "source": "Mint", "source_url": "https://mint.gg/free-3d-models/skeleton-warrior", "license": "CC0 1.0", "triangles": 19498, "rigged": false, "animation_clips": [], "status": "rejected_static_no_fit_upgrade"},
+      {"id": "mint_anime_samurai", "role": "kain_visual", "source": "Mint", "source_url": "https://mint.gg/free-3d-models/anime-samurai-character", "license": "CC0 1.0", "triangles": 18560, "rigged": false, "animation_clips": [], "status": "rejected_static_no_fit_upgrade"},
+      {"id": "grab3d_mummy_duplicate", "role": "sen_amon", "source": "Grab3D", "source_url": "https://grab3d.com/models/creatures/mummy/", "model_path": "res://assets/egypt_art/external/mummy.glb", "license": "CC0 1.0", "status": "not_reused_already_assigned_to_seal_warden"},
+      {"id": "god_anubis_art", "role": "ka_double", "source": "Gowtham", "source_url": "https://models.codelove.in/models/tomb-chaser-1-god-anubis-art/", "license": "CC0 1.0", "triangles": 1468, "rigged": false, "animation_clips": [], "status": "rejected_static_no_visual_upgrade"},
+      {"id": "hooded_horror_woman", "role": "nile_bride", "source": "Purple.Point", "source_url": "https://sketchfab.com/3d-models/terrifying-hooded-horror-woman-f59d17be392f4494a5b85d927df48ffd", "mirror_url": "https://models.codelove.in/models/ghosts-hooded-horror-woman/", "download_url": "https://models.codelove.in/library/ghosts/hooded-horror-woman.glb", "license": "CC BY 4.0", "downloaded_bytes": 695840, "sha256": "981c90e8038292b41cd0ec879a1fddd545d0e8d1008be9d10e3b37cac8b858a8", "mesh_count": 1, "material_count": 1, "embedded_texture_count": 1, "embedded_texture_format": "WebP", "joint_count": 25, "page_claimed_animation_count": 10, "actual_animation_clips": ["Run"], "godot_import_status": "failed", "import_errors": ["Buffer 1 has no data", "EXT_meshopt_compression unsupported", "KHR_mesh_quantization unsupported"], "status": "rejected_godot_import_and_clip_mismatch"},
+      {"id": "ghost_lady", "role": "nile_bride", "source": "Kabrolkin", "source_url": "https://models.codelove.in/models/ghosts-ghost-lady/", "license": "CC BY 4.0", "rigged": false, "animation_clips": [], "status": "rejected_static"},
+      {"id": "blood_stained_spirit", "role": "nile_bride", "source": "adhamasalah", "source_url": "https://models.codelove.in/models/ghosts-blood-stained-spirit/", "license": "CC BY 4.0", "rigged": false, "animation_clips": [], "status": "rejected_static"},
+      {"id": "devitalizer", "role": "nile_bride", "source": "ShaxerTakkuY", "source_url": "https://models.codelove.in/models/ghosts-devitalizer/", "license": "CC BY-ND 4.0", "rigged": false, "animation_clips": [], "status": "rejected_license_not_eligible"}
+    ]
+  },
   "materials": [
     "res://assets/egypt_art/materials/obsidian.tres",
     "res://assets/egypt_art/materials/sun_copper.tres",
