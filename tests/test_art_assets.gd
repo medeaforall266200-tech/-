@@ -50,6 +50,8 @@ func _run() -> void:
     _check_credits_coverage()
     await _check_showcase_and_sockets()
     await process_frame
+    await _check_combat_presentation_integration()
+    await process_frame
     if failures.is_empty():
         print("ART_ASSET_TESTS=PASS")
         quit(0)
@@ -183,11 +185,29 @@ func _check_data_contract() -> void:
         failures.append("Gear/gem JSON failed to parse")
     if manifest.get("swap_contract", {}).get("socket_names", []).size() != 5:
         failures.append("Manifest does not declare all five visual sockets")
+    var combat_presentation: Dictionary = manifest.get("combat_presentation", {})
+    if str(combat_presentation.get("script", "")) != "res://scripts/combat_presentation.gd" or str(combat_presentation.get("mode", "")) != "visual_and_audio_only":
+        failures.append("Manifest is missing the presentation-only combat layer contract")
+    var expected_combat_events := ["basic_attack_and_q", "basic_attack_and_q_hit", "ward_parry_and_successful_block", "phantom_dash", "boss_aoe_telegraph", "twin_tempest_ultimate_start"]
+    var wired_combat_events := {}
+    for integration_value in combat_presentation.get("integrations", []):
+        if not integration_value is Dictionary:
+            continue
+        var integration: Dictionary = integration_value
+        var event_name := str(integration.get("event", ""))
+        wired_combat_events[event_name] = true
+        if not bool(integration.get("visual_only", false)):
+            failures.append("Combat manifest integration is not marked visual-only: " + event_name)
+    for event_name in expected_combat_events:
+        if not wired_combat_events.has(event_name):
+            failures.append("Combat manifest event is missing: " + event_name)
+    var combat_asset_licenses := {}
     var external_manifest_paths := {}
     for asset_value in manifest.get("assets", []):
         if not asset_value is Dictionary:
             continue
         var asset: Dictionary = asset_value
+        combat_asset_licenses[str(asset.get("id", ""))] = str(asset.get("license", ""))
         var path := str(asset.get("model_path", ""))
         if not path.begins_with(EXTERNAL_DIR):
             continue
@@ -199,6 +219,18 @@ func _check_data_contract() -> void:
     for file_name in MANDATORY_CREDITS_FILES:
         if not external_manifest_paths.has(file_name):
             failures.append("External model is missing a manifest source/license entry: " + file_name)
+    var required_combat_licenses := {
+        "cethiel_combat_slash": "CC0",
+        "pvfx_parry": "CC0 1.0",
+        "pvfx_aoe_telegraph": "CC0 1.0",
+        "combat_swing": "CC-BY 3.0",
+        "combat_hit": "CC-BY 3.0",
+        "darkness_spell": "CC-BY 3.0",
+        "teleport_spell": "CC-BY 3.0",
+    }
+    for asset_id in required_combat_licenses:
+        if str(combat_asset_licenses.get(asset_id, "")) != str(required_combat_licenses[asset_id]):
+            failures.append("Combat asset source/license is missing or changed in manifest: " + asset_id)
 
 func _check_external_model_quality() -> void:
     for asset_name in RIGGED_EXPECTATIONS.keys():
@@ -395,6 +427,106 @@ func _check_showcase_and_sockets() -> void:
             if not sockets_after.has(socket_name):
                 failures.append("Kain socket missing after replacement: " + socket_name)
     showcase.queue_free()
+
+func _check_combat_presentation_integration() -> void:
+    var main_scene := ResourceLoader.load("res://scenes/main.tscn") as PackedScene
+    if main_scene == null:
+        failures.append("Main scene failed to load for combat-presentation integration")
+        return
+    var game = main_scene.instantiate()
+    root.add_child(game)
+    await process_frame
+    var presentation := game.get_node_or_null("CombatPresentation") as Node3D
+    if presentation == null:
+        failures.append("Main game is missing the presentation-only combat layer")
+        game.queue_free()
+        return
+    var player = game.player
+    if player == null:
+        failures.append("Main game is missing its player for combat-presentation integration")
+        game.queue_free()
+        return
+
+    var practice_target: Node3D = null
+    for candidate in game.enemies:
+        if not bool(candidate.get("is_boss")):
+            practice_target = candidate
+            break
+    if practice_target == null:
+        failures.append("Main game is missing a minion for combat damage checks")
+        game.queue_free()
+        return
+    practice_target.global_position = player.global_position + Vector3(0.0, 0.0, -2.0)
+
+    var health_before_attack := float(practice_target.get("health"))
+    player._basic_attack()
+    if not is_equal_approx(player.attack_cooldown, 0.48) or int(player.combat_state) != 3:
+        failures.append("Presentation wiring changed the basic-attack cooldown or ATTACK state")
+    if not is_equal_approx(float(practice_target.get("health")), health_before_attack - 30.0):
+        failures.append("Presentation wiring changed the existing basic-attack damage")
+    var slash := presentation.find_child("Combat_CethielSlash_CC0", true, false) as AnimatedSprite3D
+    if slash == null or slash.sprite_frames.get_frame_count("slash") != 12:
+        failures.append("Basic attack is not wired to the 12-frame Cethiel slash animation")
+    if presentation.find_child("CombatSFX_swing", true, false) == null:
+        failures.append("Basic attack is not wired to its licensed swing sound")
+
+    practice_target.set("health", 118.0)
+    player._crescent_cleave()
+    if not is_equal_approx(player.q_cooldown, 5.0) or int(player.combat_state) != 3:
+        failures.append("Presentation wiring changed Crescent Cleave's cooldown or ATTACK state")
+    if not is_equal_approx(float(practice_target.get("health")), 70.0):
+        failures.append("Presentation wiring changed the existing 48-point raid Q damage")
+    if int(practice_target.get("bleed_stacks")) != 2:
+        failures.append("Presentation wiring changed Crescent Cleave's existing bleed application")
+
+    player._ward_parry()
+    if not is_equal_approx(player.w_cooldown, 3.6) or not is_equal_approx(player.parry_time, 0.55) or int(player.combat_state) != 4:
+        failures.append("Presentation wiring changed Ward cooldown, parry-window duration, or PARRY state")
+    var parry := presentation.find_child("Combat_PVFX_Parry_CC0", true, false) as AnimatedSprite3D
+    if parry == null or parry.sprite_frames.get_frame_count("effect") != 13:
+        failures.append("Ward Parry is not wired to the 13-frame PVFX effect")
+    var health_before_parry: float = player.health
+    player.take_damage(5.0)
+    if not is_equal_approx(player.health, health_before_parry) or player.parry_time != 0.0:
+        failures.append("Parry presentation changed the existing successful-parry damage/state outcome")
+    if not is_equal_approx(float(practice_target.get("health")), 63.0):
+        failures.append("Presentation wiring changed the existing 1.4x parry reflection damage")
+    if presentation.find_child("CombatSFX_block", true, false) == null:
+        failures.append("Successful parry is not wired to its licensed block sound")
+
+    player._phantom_dash(Vector3.RIGHT)
+    if not is_equal_approx(player.e_cooldown, 5.0) or not is_equal_approx(player.dash_time, 0.24) or int(player.combat_state) != 5:
+        failures.append("Presentation wiring changed Phantom Dash cooldown, duration, or DASH state")
+    var afterimage := presentation.find_child("Kain_DashAfterimage_LocalPresentation", true, false) as Node3D
+    if afterimage == null:
+        failures.append("Phantom Dash is missing its local translucent afterimage")
+    elif not is_equal_approx(afterimage.global_position.distance_to(player.visual_root.global_position), 0.6):
+        failures.append("Phantom Dash afterimage is not offset behind the unchanged dash direction")
+    if presentation.find_child("CombatSFX_teleport", true, false) == null:
+        failures.append("Phantom Dash is not wired to its licensed teleport sound")
+
+    player._twin_tempest()
+    if not is_equal_approx(player.r_cooldown, 18.0) or player.ultimate_hits_left != 5 or int(player.combat_state) != 6:
+        failures.append("Presentation wiring changed Twin Tempest cooldown, hit count, or ULTIMATE state")
+
+    var boss = null
+    for enemy in game.enemies:
+        if bool(enemy.get("is_boss")):
+            boss = enemy
+            break
+    if boss == null:
+        failures.append("Main game is missing the boss for AoE-telegraph integration")
+    else:
+        boss._begin_boss_telegraph()
+        if not is_equal_approx(boss.boss_state_timer, 1.05):
+            failures.append("AoE presentation changed the boss telegraph duration")
+        var telegraph := boss.get_node_or_null("SekhtBossAttackTelegraph") as AnimatedSprite3D
+        if telegraph == null or telegraph.sprite_frames.get_frame_count("effect") != 19 or not telegraph.visible:
+            failures.append("Boss telegraph is not wired to the 19-frame PVFX AoE warning")
+        if presentation.find_child("CombatSFX_darkness", true, false) == null:
+            failures.append("Boss telegraph is not wired to its licensed warning sound")
+    game.queue_free()
+    await process_frame
 
 func _socket_name_set(slot: Node) -> Dictionary:
     var result := {}

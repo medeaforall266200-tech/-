@@ -21,8 +21,7 @@ var bleed_time := 0.0
 var animation_player: AnimationPlayer
 var current_animation := ""
 var visual_root: Node3D
-var telegraph_marker: MeshInstance3D
-var telegraph_material: StandardMaterial3D
+var telegraph_marker: AnimatedSprite3D
 var spawn_position := Vector3.ZERO
 
 func configure(manager: Node, target: CharacterBody3D, boss: bool) -> void:
@@ -87,22 +86,12 @@ func _load_model() -> void:
     add_child(fallback)
 
 func _create_telegraph() -> void:
-    telegraph_marker = MeshInstance3D.new()
+    if game_manager == null or game_manager.combat_presentation == null:
+        return
+    telegraph_marker = game_manager.combat_presentation.make_telegraph_sprite()
+    if telegraph_marker == null:
+        return
     telegraph_marker.name = "SekhtBossAttackTelegraph"
-    var ring := CylinderMesh.new()
-    ring.top_radius = 3.35
-    ring.bottom_radius = 3.35
-    ring.height = 0.07
-    ring.radial_segments = 48
-    telegraph_marker.mesh = ring
-    telegraph_material = StandardMaterial3D.new()
-    telegraph_material.albedo_color = Color(0.86, 0.12, 0.2, 0.4)
-    telegraph_material.emission_enabled = true
-    telegraph_material.emission = Color("#e23b50")
-    telegraph_material.emission_energy_multiplier = 0.85
-    telegraph_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-    telegraph_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-    telegraph_marker.material_override = telegraph_material
     telegraph_marker.visible = false
     add_child(telegraph_marker)
 
@@ -226,7 +215,14 @@ func _begin_boss_telegraph() -> void:
     if telegraph_marker != null:
         telegraph_marker.global_position = Vector3(boss_attack_origin.x, game_manager.ground_height_at(boss_attack_origin.x, boss_attack_origin.z) + 0.06, boss_attack_origin.z)
         telegraph_marker.visible = true
-        telegraph_material.albedo_color = Color(0.94, 0.12, 0.2, 0.38)
+        var warning_radius := 3.35 if boss_phase == 1 else 4.3
+        telegraph_marker.pixel_size = warning_radius * 2.0 / 96.0
+        telegraph_marker.modulate = Color("#ffd080") if boss_phase == 1 else Color("#ff8a69")
+        telegraph_marker.stop()
+        telegraph_marker.frame = 0
+        telegraph_marker.play()
+    if game_manager.combat_presentation != null:
+        game_manager.combat_presentation.play_sound("darkness", boss_attack_origin, -8.0)
     if game_manager.hud != null:
         var warning := "الزعيم يهيّئ ضربة بوابة — اخرج من الدائرة أو صدّها!" if boss_phase == 1 else "توهج الرماد: دائرة واسعة على الأرض، تحرّك الآن!"
         game_manager.hud.show_message(warning, boss_state_timer)

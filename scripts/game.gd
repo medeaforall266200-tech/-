@@ -5,6 +5,7 @@ const ENEMY_SCRIPT = preload("res://scripts/enemy.gd")
 const ALLY_SCRIPT = preload("res://scripts/ally_guardian.gd")
 const HUD_SCRIPT = preload("res://scripts/hud.gd")
 const ATMOSPHERE_SCRIPT = preload("res://scripts/ashgate_atmosphere.gd")
+const COMBAT_PRESENTATION_SCRIPT = preload("res://scripts/combat_presentation.gd")
 const SQUAD_ORDER_LABELS := ["اتبعني", "اثبت هنا", "اهجم"]
 const WORLD_SIZE := 180.0
 const TERRAIN_RES := 112
@@ -14,6 +15,7 @@ var camera: Camera3D
 var hud: CanvasLayer
 var enemies: Array[Node3D] = []
 var companions: Array[CharacterBody3D] = []
+var combat_presentation: Node3D
 var squad_order := 0
 var crystal_marker: Node3D
 var game_started := false
@@ -28,6 +30,9 @@ func _ready() -> void:
     rng.seed = 4182026
     _setup_input()
     _setup_environment()
+    combat_presentation = COMBAT_PRESENTATION_SCRIPT.new()
+    combat_presentation.name = "CombatPresentation"
+    add_child(combat_presentation)
     _build_terrain()
     _build_ash_cistern()
     _build_ruins()

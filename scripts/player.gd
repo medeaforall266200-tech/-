@@ -203,10 +203,16 @@ func _basic_attack() -> void:
     action_animation_time = 0.32
     combat_state = CombatState.ATTACK
     _play_animation("slash")
+    if game_manager.combat_presentation != null:
+        var facing := -global_transform.basis.z.normalized()
+        game_manager.combat_presentation.spawn_slash(global_position + facing * 0.72 + Vector3(0.0, 1.0, 0.0), rotation.y)
+        game_manager.combat_presentation.play_sound("swing", global_position, -3.0)
     var target: Node3D = game_manager.get_nearest_enemy(4.4)
     if target != null:
         _damage_target(target, 30.0, 0.0)
         game_manager.spawn_hit_effect(target.global_position + Vector3(0.0, 1.0, 0.0), Color("#d68a53"))
+        if game_manager.combat_presentation != null:
+            game_manager.combat_presentation.play_sound("impact", target.global_position, -6.0)
     elif game_manager.hud != null:
         game_manager.hud.show_message("مفيش عدو قريب من مدى الضربة.", 1.2)
 
@@ -218,6 +224,9 @@ func _crescent_cleave() -> void:
     combat_state = CombatState.ATTACK
     _play_animation("slash")
     var facing := -global_transform.basis.z.normalized()
+    if game_manager.combat_presentation != null:
+        game_manager.combat_presentation.spawn_slash(global_position + facing * 0.88 + Vector3(0.0, 1.0, 0.0), rotation.y, 1.35, Color("#f28b75"))
+        game_manager.combat_presentation.play_sound("swing", global_position, -2.0)
     var hit_count := 0
     for target in game_manager.enemies.duplicate():
         if not is_instance_valid(target) or target.is_queued_for_deletion():
@@ -233,6 +242,8 @@ func _crescent_cleave() -> void:
                 target.apply_bleed(2, 4.0)
             game_manager.spawn_hit_effect(target.global_position + Vector3(0.0, 1.05, 0.0), Color("#d74d61"))
             hit_count += 1
+    if hit_count > 0 and game_manager.combat_presentation != null:
+        game_manager.combat_presentation.play_sound("impact", global_position, -7.0)
     if hit_count == 0 and game_manager.hud != null:
         game_manager.hud.show_message("الهلال القاطع لم يصب أحداً.", 1.4)
 
@@ -244,6 +255,8 @@ func _ward_parry() -> void:
     action_animation_time = parry_time
     combat_state = CombatState.PARRY
     _play_animation("parry")
+    if game_manager.combat_presentation != null:
+        game_manager.combat_presentation.spawn_parry(global_position + Vector3(0.0, 1.05, 0.0))
     if game_manager.hud != null:
         game_manager.hud.show_message("صدّ Ward نشط — التوقيت الجيد يعكس الضربة.", 1.2)
 
@@ -256,6 +269,9 @@ func _phantom_dash(input_direction: Vector3) -> void:
     action_animation_time = 0.42
     combat_state = CombatState.DASH
     game_manager.spawn_hit_effect(global_position + Vector3(0.0, 0.85, 0.0), Color("#ba5372"))
+    if game_manager.combat_presentation != null:
+        game_manager.combat_presentation.spawn_dash_afterimage(visual_root, dash_direction)
+        game_manager.combat_presentation.play_sound("teleport", global_position, -8.0)
 
 func _resolve_dash_shadow() -> void:
     game_manager.spawn_hit_effect(global_position + Vector3(0.0, 0.85, 0.0), Color("#e2a35e"))
@@ -274,6 +290,9 @@ func _twin_tempest() -> void:
     action_animation_time = 1.15
     combat_state = CombatState.ULTIMATE
     _play_animation("ultimate")
+    if game_manager.combat_presentation != null:
+        game_manager.combat_presentation.spawn_slash(global_position + Vector3(0.0, 1.1, 0.0), rotation.y, 1.5, Color("#ff9c69"))
+        game_manager.combat_presentation.play_sound("darkness", global_position, -5.0)
     if game_manager.hud != null:
         game_manager.hud.show_message("العاصفة المزدوجة! اضغط الهجمات المتتابعة على الخصم.", 1.4)
 
@@ -315,6 +334,9 @@ func take_damage(amount: float) -> void:
         if attacker != null and attacker.has_method("take_damage"):
             attacker.take_damage(amount * 1.4, global_position, 9.0)
         game_manager.spawn_hit_effect(global_position + Vector3(0.0, 1.0, 0.0), Color("#e5bd70"))
+        if game_manager.combat_presentation != null:
+            game_manager.combat_presentation.spawn_parry(global_position + Vector3(0.0, 1.05, 0.0))
+            game_manager.combat_presentation.play_sound("block", global_position, -2.0)
         if game_manager.hud != null:
             game_manager.hud.show_message("صدّ مثالي! انعكست الضربة.", 1.1)
         parry_time = 0.0
