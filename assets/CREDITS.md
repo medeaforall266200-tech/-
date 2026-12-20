@@ -11,7 +11,7 @@
 | Ancient Egyptian Queen (`egypt_art/external/egyptian_queen_statue.glb` وخرائطها) | Mint | CC0 1.0 | [Mint — Ancient Egyptian Queen](https://mint.gg/free-3d-models/ancient-egyptian-queen). نموذج Mint وخاماته المضمّنة؛ mesh ثابت بلا هيكل أو حركات، مستخدم لهيئة عروس النيل في المعرض. |
 | Ancient Egyptian Pharaoh (`egypt_art/external/egyptian_pharaoh.glb` وخرائطه) | Mint | CC0 1.0 | [Mint — Ancient Egyptian Pharaoh](https://mint.gg/free-3d-models/ancient-egyptian-pharaoh). نموذج Mint وخاماته المضمّنة؛ mesh ثابت بلا هيكل أو حركات، مستخدم لهيئة سن-آمون في المعرض. |
 | Anubis Warrior (`egypt_art/external/anubis_warrior.glb` وخرائطه) | Mint | CC0 1.0 | [Mint — Anubis Warrior Character](https://mint.gg/free-3d-models/anubis-warrior-character). نموذج Mint وخاماته المضمّنة؛ mesh ثابت بلا هيكل أو حركات، مستخدم لهيئة القرين في المعرض. |
-| Sphinx (`egypt_art/external/sphinx.glb`) | Frakassets / Pixor | CC0 | [Pixor — Sphinx](https://pixor.art/library/desert/sphinx/). |
+| أبو الهول (`egypt_art/external/sphinx.glb` وخرائطه) | Mint | CC0 1.0 | [Mint — Great Sphinx Statue](https://mint.gg/free-3d-models/great-sphinx-statue). نموذج Mint وخاماته المضمّنة؛ 19,786 مثلثاً، mesh واحد وثلاث صور texture؛ ثابت بلا هيكل أو AnimationPlayer، ويحل محل نسخة Pixor ذات 752 مثلثاً. |
 | صندوق المومياء (`egypt_art/external/mummy_case.glb`) | Frakassets / Pixor | CC0 | [Pixor — Mummy Case](https://pixor.art/library/desert/mummy-case/). أصل مضمّن لكنه غير مربوط حالياً بمصنع الشخصيات. |
 | Monk وBartender (`egypt_art/external/monk.glb`, `bartender.glb`) | CDmir | CC0 | [OpenGameArt — Monk](https://opengameart.org/content/monk) · [Bartender](https://opengameart.org/content/bartender). |
 | Mudeater (`egypt_art/external/mudeater.glb`) | CDmir | CC0 | [OpenGameArt — Mudeater Animated](https://opengameart.org/content/mudeater-animated). |
@@ -29,7 +29,7 @@
 ## طريقة الاستخدام وحدود المعاينة
 
 - الأصول الخارجية موصولة بمصنع الفن ومعرض `scenes/art_showcase.tscn`، ولا يوجد تعديل على منطق القتال أو متحكمات اللعب. لا نزعم أن أصول المعرض استبدلت شخصيات التشغيل الفعلية في `scripts/player.gd` أو `scripts/enemy.gd` أو `scripts/game.gd`.
-- أصول Mint الثلاثة ثابتة؛ تعرض بوضعها الأصلي داخل المعرض ولا تُقدَّم على أنها شخصيات متحركة. الرداء المائي والملحقات الظاهرة على عروس النيل عناصر محلية منفصلة.
+- أصول Mint الأربعة الثابتة (الملكة والفرعون وأنوبيس وأبو الهول) تعرض بوضعها الأصلي داخل المعرض ولا تُقدَّم على أنها شخصيات متحركة. الرداء المائي والملحقات الظاهرة على عروس النيل عناصر محلية منفصلة.
 - الأصول المهيكلة المستخدمة للعرض هي Golem وAnimated Woman وDesert Queen؛ اختبارات الفن تتحقق من عظامها وحركاتها. نموذج Ghost مهيكل لكنه بلا مقاطع حركة.
 - Witch وWorker وAncient Egyptian Soldier لم تُعتمد، ولم تُضف إلى المستودع أو الاعتمادات.
 - معاينة الصوت في المعرض فقط: `F6` للضربة و`F7` للسحر. هذا لا يضيف أي اعتماد شبكي أو مدفوع.
