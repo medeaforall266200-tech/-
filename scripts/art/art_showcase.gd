@@ -191,7 +191,10 @@ func _populate_gallery() -> void:
     for index in range(npc_records.size()):
         var profile: Dictionary = npc_records[index]
         var npc := FACTORY.build_npc(profile)
-        npc.position = Vector3(npc_start_x + float(index) * npc_spacing, 0.0, 0.3)
+        var npc_x := npc_start_x + float(index) * npc_spacing
+        if str(profile.get("id", "")) == "broken_sphinx":
+            npc_x += 0.65
+        npc.position = Vector3(npc_x, 0.0, 0.3)
         npc.scale = Vector3.ONE * (0.8 if str(profile.get("role", "")) == "combat_tutor" else 0.92)
         npc.rotation.y = -0.08
         stage_root.add_child(npc)

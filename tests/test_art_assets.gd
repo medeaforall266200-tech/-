@@ -24,7 +24,7 @@ const RIGGED_EXPECTATIONS := {
     "animated_woman": {"minimum_bones": 50, "clips": ["idle", "walk", "run"]},
     "desert_queen": {"minimum_bones": 20, "clips": ["walk", "run"]},
 }
-const STATIC_MODELS: Array[String] = ["anubis_warrior", "egyptian_queen_statue", "egyptian_pharaoh"]
+const STATIC_MODELS: Array[String] = ["anubis_warrior", "egyptian_queen_statue", "egyptian_pharaoh", "sphinx"]
 const MANDATORY_CREDITS_FILES: Array[String] = [
     "golem.glb", "ghost.glb", "animated_woman.glb", "desert_queen.glb",
     "egyptian_queen_statue.glb", "egyptian_pharaoh.glb", "anubis_warrior.glb",
@@ -201,6 +201,24 @@ func _check_external_model_quality() -> void:
     for asset_name in STATIC_MODELS:
         _check_static_external(asset_name)
 
+    var sphinx_model := _load_model(EXTERNAL_DIR + "sphinx.glb")
+    if sphinx_model != null:
+        var sphinx_meshes := sphinx_model.find_children("*", "MeshInstance3D", true, false)
+        if sphinx_meshes.size() != 1:
+            failures.append("Mint Sphinx must remain one textured mesh, got %d: %s" % [sphinx_meshes.size(), EXTERNAL_DIR + "sphinx.glb"])
+        else:
+            var sphinx_mesh := sphinx_meshes[0] as MeshInstance3D
+            if sphinx_mesh.mesh == null or sphinx_mesh.mesh.get_surface_count() != 1:
+                failures.append("Mint Sphinx mesh no longer has one imported surface")
+            else:
+                var triangle_count := sphinx_mesh.mesh.get_faces().size() / 3
+                if triangle_count != 19786:
+                    failures.append("Mint Sphinx triangle count changed: expected 19786, got %d" % triangle_count)
+                var sphinx_material := sphinx_mesh.get_active_material(0) as StandardMaterial3D
+                if sphinx_material == null or sphinx_material.albedo_texture == null:
+                    failures.append("Mint Sphinx material is missing its imported albedo texture")
+        sphinx_model.free()
+
     var ghost := _load_model(EXTERNAL_DIR + "ghost.glb")
     if ghost != null:
         if ghost.find_children("*", "Skeleton3D", true, false).is_empty():
@@ -330,7 +348,7 @@ func _check_showcase_and_sockets() -> void:
         var effect := showcase.find_child(effect_name, true, false) as AnimatedSprite3D
         if effect == null or effect.sprite_frames == null or effect.sprite_frames.get_frame_count(effect.animation) == 0:
             failures.append("Showcase VFX is missing animation frames: " + effect_name)
-    for model_name in ["CC0_Golem", "CC0_AnimatedWoman", "CC0_DesertQueen", "CC0_AnubisWarrior", "CC0_NileBrideQueen", "CC0_EgyptianPharaoh"]:
+    for model_name in ["CC0_Golem", "CC0_AnimatedWoman", "CC0_DesertQueen", "CC0_AnubisWarrior", "CC0_NileBrideQueen", "CC0_EgyptianPharaoh", "CC0_Sphinx"]:
         if showcase.find_child(model_name, true, false) == null:
             failures.append("Showcase is missing selected external model: " + model_name)
     var kain := showcase.find_child("KainHeroShowcase_DecoupledVisualRoot", true, false) as Node3D
