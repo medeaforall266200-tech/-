@@ -387,7 +387,7 @@ func _create_enemy(spawn: Vector3, boss: bool, index: int) -> void:
     var enemy := CharacterBody3D.new()
     enemy.name = "Gatebreaker" if boss else "Ashbound_%02d" % index
     enemy.set_script(ENEMY_SCRIPT)
-    enemy.configure(self, player, boss)
+    enemy.configure(self, player, boss, index)
     enemy.position = Vector3(spawn.x, _terrain_height(spawn.x, spawn.z) + 0.1, spawn.z)
     add_child(enemy)
     enemies.append(enemy)

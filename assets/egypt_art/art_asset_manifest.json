@@ -83,7 +83,30 @@
         "method": "region-aware nearest-bone-segment weighting"
       },
       "animation_caveat": "Idle_Breath and Walk_Cycle are locally generated procedural approximations (1.23 seconds each), not source animations or motion capture. Godot 4.7.2 imports them as Idle_Breath and Walk. This is a temporary approximation, not professional or final character animation.",
-      "project_integration": "All six appear only in the independent art-comparison scene; no gameplay-role replacement or gameplay logic changes.",
+      "project_integration": "All six user-owned GLBs are integrated exactly once as visual-only variants in the runtime main scene: four enemy minions use A-1, B-1, A-2, B-2; the two Ashgate guardians use B-3, A-3. Kain and the boss are unchanged. Only actual Idle_Breath and Walk clips are used; the models have no attack/slash clips. Controllers, capsule colliders, health, damage, combat states and cooldowns remain unchanged. Local rigs, weights and animations are temporary approximations, not final or professional.",
+      "gameplay_visual_variants": {
+        "status": "integrated_visual_only",
+        "scene": "res://scenes/main.tscn",
+        "test": "res://tests/test_user_glb_gameplay.gd",
+        "runtime_preview": "res://screenshots/user_glb_runtime_gameplay.png",
+        "target_visual_height_m": 1.72,
+        "enemy_minions": [
+          {"slot": 0, "file": "model_a_figure_1_rigged.glb", "label": "A-1"},
+          {"slot": 1, "file": "model_b_guard_1_rigged.glb", "label": "B-1"},
+          {"slot": 2, "file": "model_a_figure_2_rigged.glb", "label": "A-2"},
+          {"slot": 3, "file": "model_b_guard_2_rigged.glb", "label": "B-2"}
+        ],
+        "ashgate_guardians": [
+          {"formation_slot": 0, "file": "model_b_guard_3_rigged.glb", "label": "B-3"},
+          {"formation_slot": 1, "file": "model_a_figure_3_rigged.glb", "label": "A-3"}
+        ],
+        "clips_used": ["Idle_Breath", "Walk"],
+        "attack_animation_clips_present": false,
+        "boss_unchanged": true,
+        "kain_unchanged": true,
+        "controller_collision_combat_logic_changed": false,
+        "approximation_disclosure": "All six local 20-bone rigs, weights and Idle/Walk clips are temporary approximations, not final or professional animation."
+      },
       "comparison_preview": "res://screenshots/user_glb_idle_walk_project_scene.png"
     },
     "models": [
@@ -223,12 +246,12 @@
     {"id": "pvfx_aoe_telegraph", "path": "res://assets/egypt_art/vfx/pvfx/telegraph/frames/frame_01.png", "sequence_directory": "res://assets/egypt_art/vfx/pvfx/telegraph/frames/", "manifest": "res://assets/egypt_art/vfx/pvfx/telegraph/manifest.json", "frame_count": 19, "frame_duration_ms": 65, "source_size": [96, 64], "source": "Studio Deimos / nerijs", "source_url": "https://nerijs.itch.io/pvfx-foundry", "license": "CC0 1.0", "features": ["ground_facing_sprite3d", "reconstructed_full_frames_from_pvfx_trim_metadata", "boss_aoe_warning_only"]},
     {"id": "local_kain_afterimage", "path": "res://scripts/combat_presentation.gd", "source": "local runtime effect from the active Kain visual_root", "license": "local_project_art", "features": ["translucent_duplicate", "0.6m_offset_behind_dash_direction", "0.24_second_fade", "no_external_asset"]},
     {"id": "sekht_gate_ruins", "factory_method": "ArtShowcase._build_sekht_gate", "features": ["3td_ruin_arch", "temple_backdrop", "wall_segments", "broken_obsidian_pylons", "sun_disk", "seal_cracks", "copper_point_lights"]},
-    {"id": "user_upload_model_a_figure_1_rigged", "model_path": "res://assets/egypt_art/user_uploads/model_a_figure_1_rigged.glb", "source": "User-provided (ownership or permission confirmed by user)", "license": "user_permission_not_CC0_or_CC-BY", "features": ["20_bone_approximate_local_rig", "all_vertex_weights_normalized_sum_1_max4", "local_approximate_Idle_Breath_and_Walk", "local_PBR_material_no_texture", "local_optimization", "not_assigned_to_gameplay_role"]},
-    {"id": "user_upload_model_a_figure_2_rigged", "model_path": "res://assets/egypt_art/user_uploads/model_a_figure_2_rigged.glb", "source": "User-provided (ownership or permission confirmed by user)", "license": "user_permission_not_CC0_or_CC-BY", "features": ["20_bone_approximate_local_rig", "all_vertex_weights_normalized_sum_1_max4", "local_approximate_Idle_Breath_and_Walk", "local_PBR_material_no_texture", "local_optimization", "not_assigned_to_gameplay_role"]},
-    {"id": "user_upload_model_a_figure_3_rigged", "model_path": "res://assets/egypt_art/user_uploads/model_a_figure_3_rigged.glb", "source": "User-provided (ownership or permission confirmed by user)", "license": "user_permission_not_CC0_or_CC-BY", "features": ["20_bone_approximate_local_rig", "all_vertex_weights_normalized_sum_1_max4", "local_approximate_Idle_Breath_and_Walk", "local_PBR_material_no_texture", "local_optimization", "not_assigned_to_gameplay_role"]},
+    {"id": "user_upload_model_a_figure_1_rigged", "model_path": "res://assets/egypt_art/user_uploads/model_a_figure_1_rigged.glb", "source": "User-provided (ownership or permission confirmed by user)", "license": "user_permission_not_CC0_or_CC-BY", "features": ["20_bone_approximate_local_rig", "all_vertex_weights_normalized_sum_1_max4", "local_approximate_Idle_Breath_and_Walk", "local_PBR_material_no_texture", "local_optimization", "gameplay_visual_only_enemy_minion_variant", "visual_only_no_collision_or_combat_logic"]},
+    {"id": "user_upload_model_a_figure_2_rigged", "model_path": "res://assets/egypt_art/user_uploads/model_a_figure_2_rigged.glb", "source": "User-provided (ownership or permission confirmed by user)", "license": "user_permission_not_CC0_or_CC-BY", "features": ["20_bone_approximate_local_rig", "all_vertex_weights_normalized_sum_1_max4", "local_approximate_Idle_Breath_and_Walk", "local_PBR_material_no_texture", "local_optimization", "gameplay_visual_only_enemy_minion_variant", "visual_only_no_collision_or_combat_logic"]},
+    {"id": "user_upload_model_a_figure_3_rigged", "model_path": "res://assets/egypt_art/user_uploads/model_a_figure_3_rigged.glb", "source": "User-provided (ownership or permission confirmed by user)", "license": "user_permission_not_CC0_or_CC-BY", "features": ["20_bone_approximate_local_rig", "all_vertex_weights_normalized_sum_1_max4", "local_approximate_Idle_Breath_and_Walk", "local_PBR_material_no_texture", "local_optimization", "gameplay_visual_only_guardian_variant", "visual_only_no_collision_or_combat_logic"]},
     {"id": "user_upload_model_a_blade_prop", "model_path": "res://assets/egypt_art/user_uploads/model_a_blade_prop.glb", "source": "User-provided (ownership or permission confirmed by user)", "license": "user_permission_not_CC0_or_CC-BY", "features": ["separated_static_prop", "local_optimization", "not_assigned_to_gameplay_role"]},
-    {"id": "user_upload_model_b_guard_1_rigged", "model_path": "res://assets/egypt_art/user_uploads/model_b_guard_1_rigged.glb", "source": "User-provided (ownership or permission confirmed by user)", "license": "user_permission_not_CC0_or_CC-BY", "features": ["20_bone_approximate_local_rig", "all_vertex_weights_normalized_sum_1_max4", "local_approximate_Idle_Breath_and_Walk", "two_embedded_1024x1024_PNG_maps", "local_optimization", "not_assigned_to_gameplay_role"]},
-    {"id": "user_upload_model_b_guard_2_rigged", "model_path": "res://assets/egypt_art/user_uploads/model_b_guard_2_rigged.glb", "source": "User-provided (ownership or permission confirmed by user)", "license": "user_permission_not_CC0_or_CC-BY", "features": ["20_bone_approximate_local_rig", "all_vertex_weights_normalized_sum_1_max4", "local_approximate_Idle_Breath_and_Walk", "two_embedded_1024x1024_PNG_maps", "local_optimization", "not_assigned_to_gameplay_role"]},
-    {"id": "user_upload_model_b_guard_3_rigged", "model_path": "res://assets/egypt_art/user_uploads/model_b_guard_3_rigged.glb", "source": "User-provided (ownership or permission confirmed by user)", "license": "user_permission_not_CC0_or_CC-BY", "features": ["20_bone_approximate_local_rig", "all_vertex_weights_normalized_sum_1_max4", "local_approximate_Idle_Breath_and_Walk", "two_embedded_1024x1024_PNG_maps", "local_optimization", "not_assigned_to_gameplay_role"]}
+    {"id": "user_upload_model_b_guard_1_rigged", "model_path": "res://assets/egypt_art/user_uploads/model_b_guard_1_rigged.glb", "source": "User-provided (ownership or permission confirmed by user)", "license": "user_permission_not_CC0_or_CC-BY", "features": ["20_bone_approximate_local_rig", "all_vertex_weights_normalized_sum_1_max4", "local_approximate_Idle_Breath_and_Walk", "two_embedded_1024x1024_PNG_maps", "local_optimization", "gameplay_visual_only_enemy_minion_variant", "visual_only_no_collision_or_combat_logic"]},
+    {"id": "user_upload_model_b_guard_2_rigged", "model_path": "res://assets/egypt_art/user_uploads/model_b_guard_2_rigged.glb", "source": "User-provided (ownership or permission confirmed by user)", "license": "user_permission_not_CC0_or_CC-BY", "features": ["20_bone_approximate_local_rig", "all_vertex_weights_normalized_sum_1_max4", "local_approximate_Idle_Breath_and_Walk", "two_embedded_1024x1024_PNG_maps", "local_optimization", "gameplay_visual_only_enemy_minion_variant", "visual_only_no_collision_or_combat_logic"]},
+    {"id": "user_upload_model_b_guard_3_rigged", "model_path": "res://assets/egypt_art/user_uploads/model_b_guard_3_rigged.glb", "source": "User-provided (ownership or permission confirmed by user)", "license": "user_permission_not_CC0_or_CC-BY", "features": ["20_bone_approximate_local_rig", "all_vertex_weights_normalized_sum_1_max4", "local_approximate_Idle_Breath_and_Walk", "two_embedded_1024x1024_PNG_maps", "local_optimization", "gameplay_visual_only_guardian_variant", "visual_only_no_collision_or_combat_logic"]}
   ]
 }

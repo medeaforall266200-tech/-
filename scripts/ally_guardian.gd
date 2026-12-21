@@ -1,5 +1,7 @@
 extends CharacterBody3D
 
+const USER_GLB_VISUALS = preload("res://scripts/art/user_glb_variant_visual.gd")
+
 const MOVE_SPEED := 6.1
 const MOVE_ACCEL := 19.0
 const MAX_HEALTH := 155.0
@@ -33,6 +35,16 @@ func _ready() -> void:
     _play_animation("idle")
 
 func _load_character_model() -> void:
+    var variant_file: String = USER_GLB_VISUALS.ally_file(formation_slot)
+    visual_root = USER_GLB_VISUALS.instantiate_variant(variant_file, "OathWarden_UserGLBVariant")
+    if visual_root != null:
+        visual_root.set_meta("gameplay_visual_role", "ashgate_ally")
+        add_child(visual_root)
+        animation_player = USER_GLB_VISUALS.find_animation_player(visual_root)
+        if animation_player == null:
+            push_error("User ally GLB has no AnimationPlayer: " + variant_file)
+        return
+
     var path := "res://assets/characters/faris_guardian_animated.glb"
     if ResourceLoader.exists(path):
         var packed := load(path) as PackedScene
