@@ -105,20 +105,39 @@
         "original_uploads_unchanged": true,
         "tool": "tools/tune_user_glb_basecolor.py"
       },
-      "animation_caveat": "All six original source GLBs had no skeleton or animation clips. The local rigs, weights, and keyframed clips are approximations, not motion capture, not polished production rigging, and not final animation. Godot imports Idle_Breath (2.0s), Walk (1.208s), Local_Approx_Attack_Slash (1.0s), Local_Approx_Guard (1.25s), Local_Approx_Hit_Recoil (0.75s), and Local_Approx_Fall (1.5s).",
-      "action_clip_motion_measurements": {
-        "sampling": "Godot 4.7.2 Skeleton3D pose at 55% clip time compared with paused Idle_Breath at time 0; AnimationPlayer paused at both samples; maximum per-joint rotational delta across six models.",
-        "Local_Approx_Attack_Slash_max_joint_rotation_degrees_range": [44.3, 44.3],
-        "Local_Approx_Guard_max_joint_rotation_degrees_range": [50.8, 50.8],
-        "Local_Approx_Hit_Recoil_max_joint_rotation_degrees_range": [19.9, 19.9],
-        "Local_Approx_Fall_max_joint_rotation_degrees_range": [71.5, 71.5]
+      "animation_caveat": "All six original source GLBs had no skeleton or animation clips. The local 20-bone rigs, weights, and keyframed clips are approximations, not motion capture or polished production rigging. Godot imports Idle_Breath (2.0s), role-specific Walk and Run cycles, plus locally authored approximate attack/guard/hit-recoil/fall clips; exact durations are recorded per model below.",
+      "locomotion_timing": {
+        "authoring_fps": 24,
+        "walk_duration_seconds_by_model": {"model_a_figure_1_rigged.glb": 1.167, "model_a_figure_2_rigged.glb": 1.083, "model_a_figure_3_rigged.glb": 0.833, "model_b_guard_1_rigged.glb": 1.333, "model_b_guard_2_rigged.glb": 1.417, "model_b_guard_3_rigged.glb": 1.0},
+        "run_duration_seconds_by_model": {"model_a_figure_1_rigged.glb": 0.5, "model_a_figure_2_rigged.glb": 0.5, "model_a_figure_3_rigged.glb": 0.333, "model_b_guard_1_rigged.glb": 0.5, "model_b_guard_2_rigged.glb": 0.5, "model_b_guard_3_rigged.glb": 0.333},
+        "run_profile": "Run-only bob, pelvis_sway, and pelvis_twist set to zero after visual review; role-specific stride, stance ratio, phase, arm swing, lean, and cycle length retained.",
+        "game_speeds_changed": false,
+        "runtime_selection": "Moving minions and guardians request Run when present, with Walk fallback; animation choice is visual-only."
       },
-      "project_integration": "All six user-owned GLBs are integrated exactly once as visual-only variants in the runtime main scene: four enemy minions use A-1, B-1, A-2, B-2; the two Ashgate guardians use B-3, A-3. Kain and the boss are unchanged. Idle_Breath and Walk remain the regular movement clips; the existing guardian slash hint selects Local_Approx_Attack_Slash. Guard, hit-recoil, and fall clips are available but are not mapped to current gameplay states. Controllers, capsule colliders, health, damage, combat states and cooldowns remain unchanged. Local rigs, weights and animations are temporary approximations, not final or professional.",
+      "run_sync_validation": {
+        "engine": "Godot 4.7.2",
+        "test": "res://tests/test_user_glb_run_sync.gd",
+        "method": "Godot-imported Skeleton3D ankle poses sampled through two cycles at current gameplay speeds; world-forward stance foot range and local stance-foot vertical range measured separately.",
+        "max_world_stance_slide_m": 0.071,
+        "world_stance_slide_limit_m": 0.10,
+        "max_local_stance_vertical_range_m": 0.005619,
+        "local_stance_vertical_limit_m": 0.006,
+        "results": [
+          {"file":"model_a_figure_1_rigged.glb","speed_m_s":3.25,"run_duration_s":0.5,"stance_ratio":0.412,"world_stance_slide_left_m":0.005,"world_stance_slide_right_m":0.05,"local_stance_vertical_left_mm":5.113,"local_stance_vertical_right_mm":5.153},
+          {"file":"model_a_figure_2_rigged.glb","speed_m_s":3.25,"run_duration_s":0.5,"stance_ratio":0.416,"world_stance_slide_left_m":0.038,"world_stance_slide_right_m":0.039,"local_stance_vertical_left_mm":3.436,"local_stance_vertical_right_mm":3.712},
+          {"file":"model_a_figure_3_rigged.glb","speed_m_s":6.1,"run_duration_s":0.333,"stance_ratio":0.345,"world_stance_slide_left_m":0.071,"world_stance_slide_right_m":0.071,"local_stance_vertical_left_mm":4.848,"local_stance_vertical_right_mm":4.985},
+          {"file":"model_b_guard_1_rigged.glb","speed_m_s":3.25,"run_duration_s":0.5,"stance_ratio":0.425,"world_stance_slide_left_m":0.06,"world_stance_slide_right_m":0.062,"local_stance_vertical_left_mm":4.874,"local_stance_vertical_right_mm":4.717},
+          {"file":"model_b_guard_2_rigged.glb","speed_m_s":3.25,"run_duration_s":0.5,"stance_ratio":0.425,"world_stance_slide_left_m":0.053,"world_stance_slide_right_m":0.014,"local_stance_vertical_left_mm":3.023,"local_stance_vertical_right_mm":2.718},
+          {"file":"model_b_guard_3_rigged.glb","speed_m_s":6.1,"run_duration_s":0.333,"stance_ratio":0.351,"world_stance_slide_left_m":0.043,"world_stance_slide_right_m":0.042,"local_stance_vertical_left_mm":5.474,"local_stance_vertical_right_mm":5.619}
+        ]
+      },
+      "action_clip_motion_measurements": {"status": "Clip presence and measurable bone movement are checked by test_art_assets.gd; this is not treated as an animation-quality score.", "measurement_test": "res://tests/test_art_assets.gd"},
+      "project_integration": "All six user-owned GLBs are integrated exactly once as visual-only variants in the runtime main scene: four enemy minions use A-1, B-1, A-2, B-2; the two Ashgate guardians use B-3, A-3. Kain and the boss are unchanged. Idle_Breath is used while idle; moving enemies and guardians request Run, with Walk fallback where Run is unavailable. Existing guardian slash hint selects Local_Approx_Attack_Slash. Guard, hit-recoil, and fall clips are available but are not mapped to current gameplay states. Controllers, capsule colliders, health, damage, combat states, cooldowns, and gameplay speeds remain unchanged. Local rigs, weights, and animations are temporary approximations, not final or professional.",
       "gameplay_visual_variants": {
         "status": "integrated_visual_only",
         "scene": "res://scenes/main.tscn",
         "test": "res://tests/test_user_glb_gameplay.gd",
-        "runtime_preview": "res://screenshots/user_glb_combat_clips_brightened.png",
+        "runtime_preview": "res://screenshots/user_glb_run_gameplay.png",
         "target_visual_height_m": 1.72,
         "enemy_minions": [
           {"slot": 0, "file": "model_a_figure_1_rigged.glb", "label": "A-1"},
@@ -130,7 +149,8 @@
           {"formation_slot": 0, "file": "model_b_guard_3_rigged.glb", "label": "B-3"},
           {"formation_slot": 1, "file": "model_a_figure_3_rigged.glb", "label": "A-3"}
         ],
-        "clips_used": ["Idle_Breath", "Walk"],
+        "clips_used": ["Idle_Breath", "Walk", "Run"],
+        "locomotion_selection": "Moving minions and guardians choose imported Run, falling back to Walk only when a visual model lacks Run; gameplay speeds and movement/controller code are unchanged.",
         "additional_action_clips_present": ["Local_Approx_Attack_Slash", "Local_Approx_Guard", "Local_Approx_Hit_Recoil", "Local_Approx_Fall"],
         "runtime_action_clip_usage": {
           "Local_Approx_Attack_Slash": "The guardians' existing slash presentation hint selects this clip.",
@@ -142,44 +162,47 @@
         "boss_unchanged": true,
         "kain_unchanged": true,
         "controller_collision_combat_logic_changed": false,
-        "approximation_disclosure": "All six local 20-bone rigs, weights and Idle/Walk/action clips are temporary approximations, not final or professional animation."
+        "approximation_disclosure": "All six local 20-bone rigs, weights, and Idle/Walk/Run/action clips are temporary approximations, not final or professional animation."
       },
-      "comparison_preview": "res://screenshots/user_glb_idle_walk_project_scene.png",
+      "comparison_preview": "res://screenshots/user_glb_walk_run_project_scene.png",
       "combat_clip_preview": "res://screenshots/user_glb_combat_clips_brightened.png",
       "pre_basecolor_tuning_preview": "res://screenshots/user_glb_combat_clips.png"
     },
     "models": [
       {
         "path": "res://assets/egypt_art/user_uploads/model_a_figure_1_rigged.glb",
-        "sha256": "42b4737653837193bfe9e0951e020852d586bb5964aba41a82571d64c5c248f6",
-        "bytes": 4846464,
+        "sha256": "25c587cb10987670cf874c84ab0f973498703187a8f46b6fef81f9ac5ec34c0d",
+        "bytes": 4862652,
         "triangles": 32942,
         "joints": 20,
         "source_animations": [],
-        "clips": ["Idle_Breath", "Walk", "Local_Approx_Attack_Slash", "Local_Approx_Guard", "Local_Approx_Hit_Recoil", "Local_Approx_Fall"],
-        "clip_durations_seconds": {"Idle_Breath": 2.0, "Walk": 1.208, "Local_Approx_Attack_Slash": 1.0, "Local_Approx_Guard": 1.25, "Local_Approx_Hit_Recoil": 0.75, "Local_Approx_Fall": 1.5},
+        "clips": ["Idle_Breath", "Walk", "Run", "Local_Approx_Attack_Slash", "Local_Approx_Guard", "Local_Approx_Hit_Recoil", "Local_Approx_Fall"],
+        "clip_durations_seconds": {"Idle_Breath":2.0,"Walk":1.167,"Run":0.5,"Local_Approx_Attack_Slash":1.0,"Local_Approx_Guard":1.0,"Local_Approx_Hit_Recoil":0.75,"Local_Approx_Fall":1.5},
+        "godot_run_sync": {"speed_m_s":3.25,"stance_ratio":0.412,"max_world_stance_slide_left_m":0.005,"max_world_stance_slide_right_m":0.05,"local_stance_vertical_range_left_mm":5.113,"local_stance_vertical_range_right_mm":5.153},
         "status": "temporary_approximate_local_rig_and_clips_import_verified"
       },
       {
         "path": "res://assets/egypt_art/user_uploads/model_a_figure_2_rigged.glb",
-        "sha256": "4821c554868554da1a9255ee46ed6d5d283a740feb2e601d8e1c55f3f6b8ca94",
-        "bytes": 4756664,
+        "sha256": "5b8697884270fc7d109d6fbcc96cadb276366e8639fe999ab577e8414debf894",
+        "bytes": 4775320,
         "triangles": 32320,
         "joints": 20,
         "source_animations": [],
-        "clips": ["Idle_Breath", "Walk", "Local_Approx_Attack_Slash", "Local_Approx_Guard", "Local_Approx_Hit_Recoil", "Local_Approx_Fall"],
-        "clip_durations_seconds": {"Idle_Breath": 2.0, "Walk": 1.208, "Local_Approx_Attack_Slash": 1.0, "Local_Approx_Guard": 1.25, "Local_Approx_Hit_Recoil": 0.75, "Local_Approx_Fall": 1.5},
+        "clips": ["Idle_Breath", "Walk", "Run", "Local_Approx_Attack_Slash", "Local_Approx_Guard", "Local_Approx_Hit_Recoil", "Local_Approx_Fall"],
+        "clip_durations_seconds": {"Idle_Breath":2.0,"Walk":1.083,"Run":0.5,"Local_Approx_Attack_Slash":0.917,"Local_Approx_Guard":1.0,"Local_Approx_Hit_Recoil":0.667,"Local_Approx_Fall":1.417},
+        "godot_run_sync": {"speed_m_s":3.25,"stance_ratio":0.416,"max_world_stance_slide_left_m":0.038,"max_world_stance_slide_right_m":0.039,"local_stance_vertical_range_left_mm":3.436,"local_stance_vertical_range_right_mm":3.712},
         "status": "temporary_approximate_local_rig_and_clips_import_verified"
       },
       {
         "path": "res://assets/egypt_art/user_uploads/model_a_figure_3_rigged.glb",
-        "sha256": "c2e5edecf6ba00c5aed5ca2783aeaaf4c31cc4794789bb8750db536a33b76d60",
-        "bytes": 2656988,
+        "sha256": "bbf2e19368e25bae6694b0628895ec37c13286b8590c73d8c2558e9cf2490bbf",
+        "bytes": 2669684,
         "triangles": 18492,
         "joints": 20,
         "source_animations": [],
-        "clips": ["Idle_Breath", "Walk", "Local_Approx_Attack_Slash", "Local_Approx_Guard", "Local_Approx_Hit_Recoil", "Local_Approx_Fall"],
-        "clip_durations_seconds": {"Idle_Breath": 2.0, "Walk": 1.208, "Local_Approx_Attack_Slash": 1.0, "Local_Approx_Guard": 1.25, "Local_Approx_Hit_Recoil": 0.75, "Local_Approx_Fall": 1.5},
+        "clips": ["Idle_Breath", "Walk", "Run", "Local_Approx_Attack_Slash", "Local_Approx_Guard", "Local_Approx_Hit_Recoil", "Local_Approx_Fall"],
+        "clip_durations_seconds": {"Idle_Breath":2.0,"Walk":0.833,"Run":0.333,"Local_Approx_Attack_Slash":0.917,"Local_Approx_Guard":1.0,"Local_Approx_Hit_Recoil":0.667,"Local_Approx_Fall":1.417},
+        "godot_run_sync": {"speed_m_s":6.1,"stance_ratio":0.345,"max_world_stance_slide_left_m":0.071,"max_world_stance_slide_right_m":0.071,"local_stance_vertical_range_left_mm":4.848,"local_stance_vertical_range_right_mm":4.985},
         "status": "temporary_approximate_local_rig_and_clips_import_verified"
       },
       {
@@ -191,35 +214,38 @@
       },
       {
         "path": "res://assets/egypt_art/user_uploads/model_b_guard_1_rigged.glb",
-        "sha256": "522a6511a9e00d79fa7a560ead527e71a561a1818a5918507bffc46997859f6a",
-        "bytes": 9151548,
+        "sha256": "c2c28948396e6c5d7118fe69e47fb1413a000bb60420b13297b187bbdc73196a",
+        "bytes": 9176276,
         "triangles": 30290,
         "joints": 20,
         "source_animations": [],
-        "clips": ["Idle_Breath", "Walk", "Local_Approx_Attack_Slash", "Local_Approx_Guard", "Local_Approx_Hit_Recoil", "Local_Approx_Fall"],
-        "clip_durations_seconds": {"Idle_Breath": 2.0, "Walk": 1.208, "Local_Approx_Attack_Slash": 1.0, "Local_Approx_Guard": 1.25, "Local_Approx_Hit_Recoil": 0.75, "Local_Approx_Fall": 1.5},
+        "clips": ["Idle_Breath", "Walk", "Run", "Local_Approx_Attack_Slash", "Local_Approx_Guard", "Local_Approx_Hit_Recoil", "Local_Approx_Fall"],
+        "clip_durations_seconds": {"Idle_Breath":2.0,"Walk":1.333,"Run":0.5,"Local_Approx_Attack_Slash":1.25,"Local_Approx_Guard":1.5,"Local_Approx_Hit_Recoil":1.0,"Local_Approx_Fall":1.75},
+        "godot_run_sync": {"speed_m_s":3.25,"stance_ratio":0.425,"max_world_stance_slide_left_m":0.06,"max_world_stance_slide_right_m":0.062,"local_stance_vertical_range_left_mm":4.874,"local_stance_vertical_range_right_mm":4.717},
         "status": "temporary_approximate_local_rig_and_clips_import_verified"
       },
       {
         "path": "res://assets/egypt_art/user_uploads/model_b_guard_2_rigged.glb",
-        "sha256": "caa29779bc8649620d5057e30b547fc845438c81f16f07273faa5bf83d61eace",
-        "bytes": 11515608,
+        "sha256": "6a14644b08a62b8e2410df748d47b1a62dbc8c50e6f5a1e558cdd14ded980dcb",
+        "bytes": 11541028,
         "triangles": 44360,
         "joints": 20,
         "source_animations": [],
-        "clips": ["Idle_Breath", "Walk", "Local_Approx_Attack_Slash", "Local_Approx_Guard", "Local_Approx_Hit_Recoil", "Local_Approx_Fall"],
-        "clip_durations_seconds": {"Idle_Breath": 2.0, "Walk": 1.208, "Local_Approx_Attack_Slash": 1.0, "Local_Approx_Guard": 1.25, "Local_Approx_Hit_Recoil": 0.75, "Local_Approx_Fall": 1.5},
+        "clips": ["Idle_Breath", "Walk", "Run", "Local_Approx_Attack_Slash", "Local_Approx_Guard", "Local_Approx_Hit_Recoil", "Local_Approx_Fall"],
+        "clip_durations_seconds": {"Idle_Breath":2.0,"Walk":1.417,"Run":0.5,"Local_Approx_Attack_Slash":1.417,"Local_Approx_Guard":1.667,"Local_Approx_Hit_Recoil":1.083,"Local_Approx_Fall":1.833},
+        "godot_run_sync": {"speed_m_s":3.25,"stance_ratio":0.425,"max_world_stance_slide_left_m":0.053,"max_world_stance_slide_right_m":0.014,"local_stance_vertical_range_left_mm":3.023,"local_stance_vertical_range_right_mm":2.718},
         "status": "temporary_approximate_local_rig_and_clips_import_verified"
       },
       {
         "path": "res://assets/egypt_art/user_uploads/model_b_guard_3_rigged.glb",
-        "sha256": "a3b39ab0e3dcf4b63eae4992e4f833a8b732e98f53b8308878cd94e609dd8c96",
-        "bytes": 10598876,
+        "sha256": "bfaeac20b2efae2bdfdb7b5af0c8fc8c0040928afd96370e4f39df90173f057b",
+        "bytes": 10620612,
         "triangles": 38906,
         "joints": 20,
         "source_animations": [],
-        "clips": ["Idle_Breath", "Walk", "Local_Approx_Attack_Slash", "Local_Approx_Guard", "Local_Approx_Hit_Recoil", "Local_Approx_Fall"],
-        "clip_durations_seconds": {"Idle_Breath": 2.0, "Walk": 1.208, "Local_Approx_Attack_Slash": 1.0, "Local_Approx_Guard": 1.25, "Local_Approx_Hit_Recoil": 0.75, "Local_Approx_Fall": 1.5},
+        "clips": ["Idle_Breath", "Walk", "Run", "Local_Approx_Attack_Slash", "Local_Approx_Guard", "Local_Approx_Hit_Recoil", "Local_Approx_Fall"],
+        "clip_durations_seconds": {"Idle_Breath":2.0,"Walk":1.0,"Run":0.333,"Local_Approx_Attack_Slash":1.167,"Local_Approx_Guard":1.417,"Local_Approx_Hit_Recoil":0.917,"Local_Approx_Fall":1.667},
+        "godot_run_sync": {"speed_m_s":6.1,"stance_ratio":0.351,"max_world_stance_slide_left_m":0.043,"max_world_stance_slide_right_m":0.042,"local_stance_vertical_range_left_mm":5.474,"local_stance_vertical_range_right_mm":5.619},
         "status": "temporary_approximate_local_rig_and_clips_import_verified"
       }
     ]

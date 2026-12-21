@@ -32,6 +32,14 @@ const MANDATORY_CREDITS_FILES: Array[String] = [
     "sphinx.glb", "mummy_case.glb", "mummy.glb", "mudeater.glb", "monk.glb", "bartender.glb",
     "cozy_villager_blacksmith.glb",
 ]
+const USER_GLB_MOTION_PROFILES := {
+    "model_a_figure_1_rigged.glb": {"walk_frames": 28, "run_frames": 12, "run_stance": 0.412},
+    "model_a_figure_2_rigged.glb": {"walk_frames": 26, "run_frames": 12, "run_stance": 0.416},
+    "model_a_figure_3_rigged.glb": {"walk_frames": 20, "run_frames": 8, "run_stance": 0.345},
+    "model_b_guard_1_rigged.glb": {"walk_frames": 32, "run_frames": 12, "run_stance": 0.425},
+    "model_b_guard_2_rigged.glb": {"walk_frames": 34, "run_frames": 12, "run_stance": 0.425},
+    "model_b_guard_3_rigged.glb": {"walk_frames": 24, "run_frames": 8, "run_stance": 0.351},
+}
 
 var failures: Array[String] = []
 
@@ -153,13 +161,20 @@ func _check_user_upload_assets() -> void:
             continue
         var skeleton := skeletons[0] as Skeleton3D
         var player := players[0] as AnimationPlayer
+        var motion_profile: Dictionary = USER_GLB_MOTION_PROFILES[file_name]
         if skeleton.get_bone_count() != 20:
             failures.append("User GLB should import exactly 20 local bones: %s (%d)" % [file_name, skeleton.get_bone_count()])
-        for clip_name in ["Idle_Breath", "Walk"]:
+        for clip_name in ["Idle_Breath", "Walk", "Run"]:
             if not player.has_animation(clip_name):
                 failures.append("User GLB is missing provisional local clip %s: %s" % [clip_name, file_name])
-            elif player.get_animation(clip_name).length < 1.2:
-                failures.append("User GLB local clip is unexpectedly short: %s / %s" % [file_name, clip_name])
+        if player.has_animation("Walk"):
+            var expected_walk_length := float(motion_profile["walk_frames"]) / 24.0
+            if absf(player.get_animation("Walk").length - expected_walk_length) > 0.015:
+                failures.append("User GLB role-specific Walk duration changed: %s expected %.3fs, got %.3fs" % [file_name, expected_walk_length, player.get_animation("Walk").length])
+        if player.has_animation("Run"):
+            var expected_run_length := float(motion_profile["run_frames"]) / 24.0
+            if absf(player.get_animation("Run").length - expected_run_length) > 0.015 or player.get_animation("Run").get_track_count() == 0:
+                failures.append("User GLB role-specific Run duration/tracks changed: %s expected %.3fs, got %.3fs" % [file_name, expected_run_length, player.get_animation("Run").length])
         for clip_name in ["Local_Approx_Attack_Slash", "Local_Approx_Guard", "Local_Approx_Hit_Recoil", "Local_Approx_Fall"]:
             if not player.has_animation(clip_name):
                 failures.append("User GLB is missing locally authored keyframed clip %s: %s" % [clip_name, file_name])
@@ -198,18 +213,40 @@ func _check_user_upload_assets() -> void:
                 failures.append("User GLB walk rig is missing expected leg bones: " + file_name)
             else:
                 player.play("Walk")
+                player.pause()
                 player.seek(0.0, true)
                 await process_frame
-                var thigh_start := skeleton.get_bone_pose(thigh)
-                var shin_start := skeleton.get_bone_pose(shin)
-                player.seek(0.30, true)
+                var thigh_start := skeleton.get_bone_pose(thigh).basis.get_rotation_quaternion()
+                var shin_start := skeleton.get_bone_pose(shin).basis.get_rotation_quaternion()
+                var thigh_range := 0.0
+                var shin_range := 0.0
+                for sample_index in range(1, 25):
+                    player.seek(player.get_animation("Walk").length * float(sample_index) / 24.0, true)
+                    await process_frame
+                    thigh_range = maxf(thigh_range, rad_to_deg(thigh_start.angle_to(skeleton.get_bone_pose(thigh).basis.get_rotation_quaternion())))
+                    shin_range = maxf(shin_range, rad_to_deg(shin_start.angle_to(skeleton.get_bone_pose(shin).basis.get_rotation_quaternion())))
+                print("USER_GLB_LOCOMOTION_METRIC model=%s clip=Walk max_thigh=%.1f° max_shin=%.1f°" % [file_name, thigh_range, shin_range])
+                if thigh_range < 8.0 or shin_range < 4.0:
+                    failures.append("User GLB Walk clip has insufficient full-cycle leg motion: %s (thigh %.1f°, shin %.1f°)" % [file_name, thigh_range, shin_range])
+        var run_thigh := skeleton.find_bone("thigh.L")
+        var run_shin := skeleton.find_bone("shin.L")
+        if player.has_animation("Run") and run_thigh >= 0 and run_shin >= 0:
+            player.play("Run")
+            player.pause()
+            player.seek(0.0, true)
+            await process_frame
+            var run_thigh_start := skeleton.get_bone_pose(run_thigh).basis.get_rotation_quaternion()
+            var run_shin_start := skeleton.get_bone_pose(run_shin).basis.get_rotation_quaternion()
+            var run_thigh_range := 0.0
+            var run_shin_range := 0.0
+            for sample_index in range(1, 25):
+                player.seek(player.get_animation("Run").length * float(sample_index) / 24.0, true)
                 await process_frame
-                var thigh_end := skeleton.get_bone_pose(thigh)
-                var shin_end := skeleton.get_bone_pose(shin)
-                var thigh_delta := rad_to_deg(thigh_start.basis.get_rotation_quaternion().angle_to(thigh_end.basis.get_rotation_quaternion()))
-                var shin_delta := rad_to_deg(shin_start.basis.get_rotation_quaternion().angle_to(shin_end.basis.get_rotation_quaternion()))
-                if thigh_delta < 8.0 or shin_delta < 4.0:
-                    failures.append("User GLB Walk clip has insufficient leg motion: %s (thigh %.1f°, shin %.1f°)" % [file_name, thigh_delta, shin_delta])
+                run_thigh_range = maxf(run_thigh_range, rad_to_deg(run_thigh_start.angle_to(skeleton.get_bone_pose(run_thigh).basis.get_rotation_quaternion())))
+                run_shin_range = maxf(run_shin_range, rad_to_deg(run_shin_start.angle_to(skeleton.get_bone_pose(run_shin).basis.get_rotation_quaternion())))
+            print("USER_GLB_LOCOMOTION_METRIC model=%s clip=Run max_thigh=%.1f° max_shin=%.1f°" % [file_name, run_thigh_range, run_shin_range])
+            if run_thigh_range < 8.0 or run_shin_range < 4.0:
+                failures.append("User GLB Run clip has insufficient full-cycle leg motion: %s (thigh %.1f°, shin %.1f°)" % [file_name, run_thigh_range, run_shin_range])
         model.queue_free()
         await process_frame
 
@@ -233,7 +270,7 @@ func _check_user_upload_assets() -> void:
         for file_name_value in expected_triangles.keys():
             var file_name := String(file_name_value)
             var base_name := file_name.get_basename()
-            for clip_name in ["Idle_Breath", "Walk"]:
+            for clip_name in ["Walk", "Run"]:
                 var displayed_model := comparison.find_child(base_name + "_" + clip_name, true, false) as Node3D
                 if displayed_model == null:
                     failures.append("Comparison scene is missing %s pose for %s" % [clip_name, file_name])
@@ -374,7 +411,7 @@ func _check_data_contract() -> void:
         if not model_value is Dictionary or int(model_value.get("joints", 0)) != 20:
             continue
         rigged_model_count += 1
-        for clip_name in ["Idle_Breath", "Walk"] + required_user_action_clips:
+        for clip_name in ["Idle_Breath", "Walk", "Run"] + required_user_action_clips:
             if not model_value.get("clips", []).has(clip_name):
                 failures.append("User GLB manifest entry is missing %s: %s" % [clip_name, str(model_value.get("path", ""))])
     if rigged_model_count != 6:
@@ -392,9 +429,15 @@ func _check_data_contract() -> void:
                 failures.append("User GLB B base-color channel did not brighten")
     if not bool(basecolor_tuning.get("alpha_preserved", false)) or bool(basecolor_tuning.get("metallic_roughness_texture_changed", true)):
         failures.append("User GLB B texture adjustment must preserve alpha and leave metal/roughness unchanged")
-    var brightened_preview := str(gameplay_variants.get("runtime_preview", ""))
+    var run_preview := str(gameplay_variants.get("runtime_preview", ""))
+    if run_preview != "res://screenshots/user_glb_run_gameplay.png" or not ResourceLoader.exists(run_preview):
+        failures.append("Manifest is missing the latest Godot gameplay Run preview")
+    var walk_run_preview := str(processing.get("comparison_preview", ""))
+    if walk_run_preview != "res://screenshots/user_glb_walk_run_project_scene.png" or not ResourceLoader.exists(walk_run_preview):
+        failures.append("Manifest is missing the current Walk/Run project-scene comparison")
+    var brightened_preview := str(processing.get("combat_clip_preview", ""))
     if brightened_preview != "res://screenshots/user_glb_combat_clips_brightened.png" or not ResourceLoader.exists(brightened_preview):
-        failures.append("Manifest is missing the latest Godot preview of the brighter user GLBs")
+        failures.append("Manifest must preserve the prior brighter combat-clip preview")
 
 func _check_character_model_audit(manifest: Dictionary) -> void:
     var audit_value = manifest.get("character_model_audit", {})

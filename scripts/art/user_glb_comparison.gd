@@ -1,34 +1,32 @@
 extends Node3D
 
 const MODELS := [
-    {"file": "model_a_figure_1_rigged.glb", "title": "A-1 • صدى الرماد"},
-    {"file": "model_a_figure_2_rigged.glb", "title": "A-2 • مقنّع"},
-    {"file": "model_a_figure_3_rigged.glb", "title": "A-3 • حامل النصل"},
-    {"file": "model_b_guard_1_rigged.glb", "title": "B-1 • حارس الختم"},
-    {"file": "model_b_guard_2_rigged.glb", "title": "B-2 • حارس الختم"},
-    {"file": "model_b_guard_3_rigged.glb", "title": "B-3 • حارس الختم"},
+    {"file": "model_a_figure_1_rigged.glb", "title": "A-1 • صدى الرماد", "height": 0.590159},
+    {"file": "model_a_figure_2_rigged.glb", "title": "A-2 • مقنّع", "height": 0.585195},
+    {"file": "model_a_figure_3_rigged.glb", "title": "A-3 • حامل النصل", "height": 0.588724},
+    {"file": "model_b_guard_1_rigged.glb", "title": "B-1 • حارس الختم", "height": 0.573398},
+    {"file": "model_b_guard_2_rigged.glb", "title": "B-2 • حارس الختم", "height": 0.572941},
+    {"file": "model_b_guard_3_rigged.glb", "title": "B-3 • حارس الختم", "height": 0.579174},
 ]
 const GROUP_POSITIONS := [
-    Vector2(-4.1, -2.0), Vector2(4.1, -2.0),
-    Vector2(-4.1, 0.0), Vector2(4.1, 0.0),
-    Vector2(-4.1, 2.0), Vector2(4.1, 2.0),
+    Vector2(-4.0, -2.0), Vector2(0.0, -2.0), Vector2(4.0, -2.0),
+    Vector2(-4.0, 2.0), Vector2(0.0, 2.0), Vector2(4.0, 2.0),
 ]
-const CLIPS := ["Idle_Breath", "Walk"]
+const CLIPS := ["Walk", "Run"]
 
 func _ready() -> void:
-    name = "UserGLBIdleWalkReview"
+    name = "UserGLBWalkRunReview"
     _build_lighting()
     _build_stage()
     _add_headers()
     _add_figures()
     _add_camera()
     if OS.get_environment("CAPTURE_USER_GLB_COMPARE") == "1":
-        await get_tree().process_frame
-        await get_tree().process_frame
+        await get_tree().create_timer(0.18).timeout
         await RenderingServer.frame_post_draw
         var image := get_viewport().get_texture().get_image()
-        image.save_png("res://screenshots/user_glb_idle_walk_project_scene.png")
-        print("USER_GLB_COMPARISON_SCREENSHOT=res://screenshots/user_glb_idle_walk_project_scene.png")
+        image.save_png("res://screenshots/user_glb_walk_run_project_scene.png")
+        print("USER_GLB_COMPARISON_SCREENSHOT=res://screenshots/user_glb_walk_run_project_scene.png")
         get_tree().quit()
 
 func _build_lighting() -> void:
@@ -59,7 +57,7 @@ func _build_lighting() -> void:
 func _build_stage() -> void:
     var floor := MeshInstance3D.new()
     var plane := PlaneMesh.new()
-    plane.size = Vector2(15.5, 8.4)
+    plane.size = Vector2(10.2, 7.4)
     floor.mesh = plane
     floor.position = Vector3(0.0, -0.09, 0.0)
     var material := StandardMaterial3D.new()
@@ -73,14 +71,14 @@ func _add_headers() -> void:
     add_child(layer)
 
     var title := Label.new()
-    title.text = "SHATTERED DUAT  •  USER-OWNED GLB  •  IDLE / WALK REVIEW"
+    title.text = "SHATTERED DUAT  •  USER-OWNED GLB  •  WALK / RUN REVIEW"
     title.position = Vector2(22.0, 14.0)
     title.add_theme_font_size_override("font_size", 23)
     title.add_theme_color_override("font_color", Color("#f3e3d0"))
     layer.add_child(title)
 
     var note := Label.new()
-    note.text = "Six temporary 20-bone rigs  •  locally generated approximate clips  •  NOT FINAL ANIMATION"
+    note.text = "Role-timed Walk + Run at unchanged game speeds  •  approximate local rigs/clips  •  NOT FINAL ANIMATION"
     note.position = Vector2(22.0, 51.0)
     note.add_theme_font_size_override("font_size", 15)
     note.add_theme_color_override("font_color", Color("#e3b17d"))
@@ -109,7 +107,7 @@ func _add_figures() -> void:
             var base_name := String(record["file"]).get_basename()
             model.name = "%s_%s" % [base_name, clip_name]
             model.position = Vector3(x, 0.08, center.y)
-            model.scale = Vector3.ONE * (2.55 if String(record["file"]).begins_with("model_a") else 2.35)
+            model.scale = Vector3.ONE * (1.72 / float(record["height"]))
             add_child(model)
 
             var players := model.find_children("*", "AnimationPlayer", true, false)
@@ -122,7 +120,7 @@ func _add_figures() -> void:
                 else:
                     push_error("Missing provisional clip %s: %s" % [clip_name, path])
 
-            var clip_label := "IDLE" if pose_index == 0 else "WALK"
+            var clip_label := String(clip_name).to_upper()
             _add_world_label(Vector3(x, 0.14, center.y + 0.72), clip_label, Color("#edc18f"), 18)
 
 func _add_pedestal(x: float, z: float) -> void:
