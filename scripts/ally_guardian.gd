@@ -129,7 +129,7 @@ func _physics_process(delta: float) -> void:
             velocity.x = move_toward(velocity.x, direction.x * MOVE_SPEED, MOVE_ACCEL * delta)
             velocity.z = move_toward(velocity.z, direction.z * MOVE_SPEED, MOVE_ACCEL * delta)
             rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), 1.0 - exp(-delta * 9.0))
-            _play_animation("walk")
+            _play_locomotion_animation()
     else:
         _stop_horizontal_motion(delta)
         if attack_timer <= 0.0:
@@ -170,6 +170,12 @@ func take_damage(amount: float) -> void:
 func on_order_changed(new_order: int) -> void:
     if new_order == 1:
         hold_position = global_position
+
+func _play_locomotion_animation() -> void:
+    if animation_player != null and animation_player.has_animation("Run"):
+        _play_animation("run")
+    else:
+        _play_animation("walk")
 
 func _play_animation(animation_hint: String) -> void:
     if animation_player == null:

@@ -75,8 +75,8 @@ func _run() -> void:
         var sample_enemy := enemies[0] as CharacterBody3D
         var enemy_player := sample_enemy.get("animation_player") as AnimationPlayer
         if enemy_player != null:
-            sample_enemy.call("_play_animation", "walk")
-            _expect(enemy_player.current_animation == "Walk", "Enemy walking should use its imported Walk clip")
+            sample_enemy.call("_play_locomotion_animation")
+            _expect(enemy_player.current_animation == "Run", "Moving minions should use the imported Run presentation clip")
             sample_enemy.call("_play_animation", "attack")
             _expect(enemy_player.current_animation == "Local_Approx_Attack_Slash", "Enemy attack hint should select the locally authored presentation clip")
             sample_enemy.call("_play_animation", "hit")
@@ -87,8 +87,8 @@ func _run() -> void:
         var sample_ally := companions[0] as CharacterBody3D
         var ally_player := sample_ally.get("animation_player") as AnimationPlayer
         if ally_player != null:
-            sample_ally.call("_play_animation", "walk")
-            _expect(ally_player.current_animation == "Walk", "Guardian walking should use its imported Walk clip")
+            sample_ally.call("_play_locomotion_animation")
+            _expect(ally_player.current_animation == "Run", "Moving guardians should use the imported Run presentation clip")
             sample_ally.call("_play_animation", "slash")
             _expect(ally_player.current_animation == "Local_Approx_Attack_Slash", "Guardian slash hint should select the locally authored attack presentation clip")
             sample_ally.call("_play_animation", "guard")
@@ -134,6 +134,7 @@ func _check_entity_variant(entity: CharacterBody3D, expected_file: String, label
         var animation_player := animation_players[0] as AnimationPlayer
         _expect(animation_player.has_animation("Idle_Breath"), label + " is missing its actual Idle_Breath clip")
         _expect(animation_player.has_animation("Walk"), label + " is missing its actual Walk clip")
+        _expect(animation_player.has_animation("Run"), label + " is missing its actual Run clip")
         for clip_name in ["Local_Approx_Attack_Slash", "Local_Approx_Guard", "Local_Approx_Hit_Recoil", "Local_Approx_Fall"]:
             _expect(animation_player.has_animation(clip_name), label + " is missing local keyframed clip " + clip_name)
         _expect(animation_player.is_playing() and animation_player.current_animation == "Idle_Breath", label + " should start with the real imported Idle_Breath clip")

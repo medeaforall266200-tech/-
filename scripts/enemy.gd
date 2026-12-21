@@ -149,7 +149,7 @@ func _minion_step(delta: float) -> void:
         velocity.x = move_toward(velocity.x, direction.x * move_speed, 13.0 * delta)
         velocity.z = move_toward(velocity.z, direction.z * move_speed, 13.0 * delta)
         rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), 1.0 - exp(-delta * 7.0))
-        _play_animation("walk")
+        _play_locomotion_animation()
     else:
         velocity.x = move_toward(velocity.x, 0.0, 15.0 * delta)
         velocity.z = move_toward(velocity.z, 0.0, 15.0 * delta)
@@ -313,6 +313,12 @@ func _apply_gravity(delta: float) -> void:
         velocity.y -= 20.0 * delta
     elif velocity.y < 0.0:
         velocity.y = -0.5
+
+func _play_locomotion_animation() -> void:
+    if animation_player != null and animation_player.has_animation("Run"):
+        _play_animation("run")
+    else:
+        _play_animation("walk")
 
 func _play_animation(animation_hint: String) -> void:
     if animation_player == null:
