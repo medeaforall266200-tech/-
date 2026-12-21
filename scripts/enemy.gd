@@ -1,5 +1,7 @@
 extends CharacterBody3D
 
+const USER_GLB_VISUALS = preload("res://scripts/art/user_glb_variant_visual.gd")
+
 enum BossState { HUNT, TELEGRAPH, STRIKE, RECOVERY, STAGGER }
 
 var game_manager: Node
@@ -23,11 +25,13 @@ var current_animation := ""
 var visual_root: Node3D
 var telegraph_marker: AnimatedSprite3D
 var spawn_position := Vector3.ZERO
+var visual_variant_index := 0
 
-func configure(manager: Node, target: CharacterBody3D, boss: bool) -> void:
+func configure(manager: Node, target: CharacterBody3D, boss: bool, requested_variant_index: int = 0) -> void:
     game_manager = manager
     player = target
     is_boss = boss
+    visual_variant_index = requested_variant_index
     max_health = 520.0 if boss else 118.0
     health = max_health
     armor_gauge = 100.0 if boss else 0.0
@@ -48,6 +52,17 @@ func _ready() -> void:
     _play_animation("idle")
 
 func _load_model() -> void:
+    if not is_boss:
+        var variant_file: String = USER_GLB_VISUALS.enemy_file(visual_variant_index)
+        visual_root = USER_GLB_VISUALS.instantiate_variant(variant_file)
+        if visual_root != null:
+            visual_root.set_meta("gameplay_visual_role", "enemy_minion")
+            add_child(visual_root)
+            animation_player = USER_GLB_VISUALS.find_animation_player(visual_root)
+            if animation_player == null:
+                push_error("User enemy GLB has no AnimationPlayer: " + variant_file)
+            return
+
     # Legacy meshes remain temporary stand-ins until production GLB assets are supplied.
     var candidates := [
         "res://assets/creatures/ashbound_gatebreaker_animated.glb",
