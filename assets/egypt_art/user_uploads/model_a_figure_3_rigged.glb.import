@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ba66cey2w66r"
-path="res://.godot/imported/model_a_figure_3_opt.glb-1413210b1abdd2a389a24e5d0db35ece.scn"
+uid="uid://bkp5x5ydyqx2"
+path="res://.godot/imported/model_a_figure_3_rigged.glb-49cbcc1ed568ca7d2b3bde238d007b02.scn"
 
 [deps]
 
-source_file="res://assets/egypt_art/user_uploads/model_a_figure_3_opt.glb"
-dest_files=["res://.godot/imported/model_a_figure_3_opt.glb-1413210b1abdd2a389a24e5d0db35ece.scn"]
+source_file="res://assets/egypt_art/user_uploads/model_a_figure_3_rigged.glb"
+dest_files=["res://.godot/imported/model_a_figure_3_rigged.glb-49cbcc1ed568ca7d2b3bde238d007b02.scn"]
 
 [params]
 

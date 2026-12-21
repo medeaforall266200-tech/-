@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dndbm814tyolc"
-path="res://.godot/imported/model_b_guard_2_opt_1.png-68441fce30903d579c8ed29351938e76.ctex"
+uid="uid://br2wevjxv5gjc"
+path="res://.godot/imported/model_b_guard_2_rigged_Image_0.png-a4744efb7e24708abf66191230242615.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "48fd5f33bf1f4e4b3365b6fe3956a755"
+"md5": "6388385c683bc50c7152f28b3d2b1c45"
 }
 
 [deps]
 
-source_file="res://assets/egypt_art/user_uploads/model_b_guard_2_opt_1.png"
-dest_files=["res://.godot/imported/model_b_guard_2_opt_1.png-68441fce30903d579c8ed29351938e76.ctex"]
+source_file="res://assets/egypt_art/user_uploads/model_b_guard_2_rigged_Image_0.png"
+dest_files=["res://.godot/imported/model_b_guard_2_rigged_Image_0.png-a4744efb7e24708abf66191230242615.ctex"]
 
 [params]
 

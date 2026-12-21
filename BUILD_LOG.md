@@ -128,3 +128,12 @@
 - استورد Godot 4.7.2 المقاطع/الهياكل الثلاثة، وتعرّف في AnimationPlayer على `Idle_Breath` و`Walk`. النماذج الست والقطعة مضافة تحت `assets/egypt_art/user_uploads/`، ومشهد المقارنة المستقل `scenes/user_glb_comparison.tscn`؛ لا تبديل لشخصيات اللعب ولا تعديل لمنطق اللعب.
 - توثيق المصدر والحقوق والبصمات وأساليب المعالجة وحدود الحركات في `assets/CREDITS.md` و`assets/egypt_art/art_asset_manifest.json`. لقطة المقارنة الواضحة في `screenshots/user_glb_rig_comparison.png`.
 - اجتاز `tests/test_art_assets.gd` و`tests/test_hud_icons.gd` على Godot 4.7.2، وتحليل JSON و`git diff --check`. تشغيل مشهد اللعب الرئيسي headless حتى 30 إطاراً انتهى برمز خروج 0. تحذير X11/llvmpipe الوحيد هو عدم دعم تغيير V-Sync.
+
+
+### ملفات GLB المرفوعة — تحديث مرحلي لستة Rig/Idle/Walk
+
+- أُكملت الهياكل المحلية التقريبية للنماذج البشرية الستة، كل منها 20 عظمة؛ أوزان كل رأس مجموعها 1.0 وبحد أقصى أربعة تأثيرات. أضيف مقطعا `Idle_Breath` و`Walk` محليان تقريبيان بطول 1.23 ثانية. لم تتضمن النماذج الأصلية هياكل أو حركات؛ هذه نتيجة فنية مؤقتة وليست rigging أو تحريكاً احترافياً نهائياً.
+- أُعيد بناء `scenes/user_glb_comparison.tscn` ليعرض نسختي Idle وWalk لكل نموذج على حدة. النماذج والنصل ثابتان عن أدوار اللعب، والملفات الأصلية بقيت محفوظة خارج المستودع بلا تغيير؛ لم يتغير منطق اللعب.
+- حُدّث `assets/CREDITS.md` و`assets/egypt_art/art_asset_manifest.json` لتوضيح الإذن المقدم من المستخدم، وعدم الادعاء برخصة CC0/CC-BY، وحالة التعديلات المؤقتة. استبدلنا مرجع المعاينة بلقطة Godot الجديدة `screenshots/user_glb_idle_walk_project_scene.png`.
+- على Godot 4.7.2: استيراد المشروع بلا ERROR/WARNING؛ `tests/test_art_assets.gd` و`tests/test_hud_icons.gd` اجتازا؛ تشغيل المشهد الرئيسي 30 إطاراً انتهى برمز خروج 0؛ ملفات manifest وJSON اللعبة اجتازت التحليل و`git diff --check` نجح.
+- لقطة المقارنة التُقطت من تشغيل مشهد المشروع الفعلي بدقة 1265×712. تحذير التقاط الشاشة الوحيد: مشغل X11/llvmpipe لا يدعم تغيير V-Sync.

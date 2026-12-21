@@ -70,39 +70,55 @@
       "split": "A separated into 3 humanoid figures and a detached blade prop. B separated into 3 spatial guard figures using verified empty gaps between centroid clusters.",
       "optimization": "gltf-transform simplify; B retained UV/PBR while 2K textures were reduced to 1K; A source had no UVs/materials.",
       "rig_tool": {
-        "name": "Blender",
-        "version": "4.5.9 LTS",
-        "source_url": "https://download.blender.org/release/Blender4.5/blender-4.5.9-linux-x64.tar.xz",
-        "official_archive_sha256": "dcdc3eca6c9825bb35a8033b689c053f3cb5a9b0cd2a61b2eac2a49436b4ad3d"
+      "name": "Blender",
+      "version": "4.5.9 LTS",
+      "source_url": "https://download.blender.org/release/Blender4.5/blender-4.5.9-linux-x64.tar.xz",
+      "official_archive_sha256": "dcdc3eca6c9825bb35a8033b689c053f3cb5a9b0cd2a61b2eac2a49436b4ad3d"
       },
-      "local_rigging": "Locally authored approximate 20–21 bone biped skeletons, procedural Idle_Breath and Walk_Cycle actions, and local vertex weights. The source GLBs contained no skeleton or animation. Automatic heat weights covered A-1 except 4 vertices; B-1 and B-3 required a nearest-bone-segment weight fallback after heat weighting produced no weighted vertices.",
-      "animation_caveat": "These clips and skin weights are local approximations, not source animations or motion-capture. Godot 4.7.2 imports the clips as Idle_Breath and Walk.",
-      "project_integration": "Separate art-comparison scene only; no gameplay role replacement and no gameplay logic changes."
+      "local_rigging": "All six separated humanoids now use a locally constructed approximate 20-bone biped. Local region-aware nearest-bone-segment weighting covers every vertex, normalizes each vertex to a total weight of 1.0, and uses at most four influences per vertex. All six source GLBs had no skeleton or animation. A uses a local flat PBR material without textures; B keeps two embedded 1024x1024 PNG maps.",
+      "weight_validation": {
+        "result": "all_vertices_weighted_and_normalized",
+        "weight_sum_per_vertex": 1.0,
+        "maximum_influences_per_vertex": 4,
+        "method": "region-aware nearest-bone-segment weighting"
+      },
+      "animation_caveat": "Idle_Breath and Walk_Cycle are locally generated procedural approximations (1.23 seconds each), not source animations or motion capture. Godot 4.7.2 imports them as Idle_Breath and Walk. This is a temporary approximation, not professional or final character animation.",
+      "project_integration": "All six appear only in the independent art-comparison scene; no gameplay-role replacement or gameplay logic changes.",
+      "comparison_preview": "res://screenshots/user_glb_idle_walk_project_scene.png"
     },
     "models": [
       {
         "path": "res://assets/egypt_art/user_uploads/model_a_figure_1_rigged.glb",
-        "triangles": 32944,
-        "joints": 21,
-        "clips": [
-          "Idle_Breath",
-          "Walk_Cycle"
-        ],
-        "status": "locally_rigged_and_Godot_import_verified"
+        "sha256": "3037a84ee58c8536d730abf849bc30b63e4ef41d0d2a335902f89c6f974b7911",
+        "bytes": 4793144,
+        "triangles": 32942,
+        "joints": 20,
+        "source_actions": ["Idle_Breath", "Walk_Cycle"],
+        "clips": ["Idle_Breath", "Walk"],
+        "clip_duration_seconds": 1.23,
+        "status": "temporary_approximate_local_rig_and_clips_import_verified"
       },
       {
-        "path": "res://assets/egypt_art/user_uploads/model_a_figure_2_opt.glb",
+        "path": "res://assets/egypt_art/user_uploads/model_a_figure_2_rigged.glb",
+        "sha256": "8b963ec42318ca79133e62a88de3ab8b10b67b02b9e024d9fd4179e52112bb89",
+        "bytes": 4703768,
         "triangles": 32320,
-        "joints": 0,
-        "clips": [],
-        "status": "optimized_static_no_source_rig"
+        "joints": 20,
+        "source_actions": ["Idle_Breath", "Walk_Cycle"],
+        "clips": ["Idle_Breath", "Walk"],
+        "clip_duration_seconds": 1.23,
+        "status": "temporary_approximate_local_rig_and_clips_import_verified"
       },
       {
-        "path": "res://assets/egypt_art/user_uploads/model_a_figure_3_opt.glb",
+        "path": "res://assets/egypt_art/user_uploads/model_a_figure_3_rigged.glb",
+        "sha256": "b055c0ddcd05b999aa31ec5e8f27e71af082669769200c81971a9f5b9b83b445",
+        "bytes": 2602612,
         "triangles": 18492,
-        "joints": 0,
-        "clips": [],
-        "status": "optimized_static_no_source_rig"
+        "joints": 20,
+        "source_actions": ["Idle_Breath", "Walk_Cycle"],
+        "clips": ["Idle_Breath", "Walk"],
+        "clip_duration_seconds": 1.23,
+        "status": "temporary_approximate_local_rig_and_clips_import_verified"
       },
       {
         "path": "res://assets/egypt_art/user_uploads/model_a_blade_prop.glb",
@@ -113,30 +129,36 @@
       },
       {
         "path": "res://assets/egypt_art/user_uploads/model_b_guard_1_rigged.glb",
-        "triangles": 30416,
+        "sha256": "a8eda8c47abc87e892fc18d2fe256b11058242b5f4ea1c21485f36411d371daa",
+        "bytes": 8950240,
+        "triangles": 30290,
         "joints": 20,
-        "clips": [
-          "Idle_Breath",
-          "Walk_Cycle"
-        ],
-        "status": "locally_rigged_and_Godot_import_verified"
+        "source_actions": ["Idle_Breath", "Walk_Cycle"],
+        "clips": ["Idle_Breath", "Walk"],
+        "clip_duration_seconds": 1.23,
+        "status": "temporary_approximate_local_rig_and_clips_import_verified"
       },
       {
-        "path": "res://assets/egypt_art/user_uploads/model_b_guard_2_opt.glb",
-        "triangles": 44592,
-        "joints": 0,
-        "clips": [],
-        "status": "optimized_static_no_source_rig"
+        "path": "res://assets/egypt_art/user_uploads/model_b_guard_2_rigged.glb",
+        "sha256": "a875d485ee3d927b39322060604c3ca77934577e5c449846470e34c6b4ecbf5d",
+        "bytes": 11314040,
+        "triangles": 44360,
+        "joints": 20,
+        "source_actions": ["Idle_Breath", "Walk_Cycle"],
+        "clips": ["Idle_Breath", "Walk"],
+        "clip_duration_seconds": 1.23,
+        "status": "temporary_approximate_local_rig_and_clips_import_verified"
       },
       {
         "path": "res://assets/egypt_art/user_uploads/model_b_guard_3_rigged.glb",
-        "triangles": 39090,
+        "sha256": "9346b5004a74adec5c7c8f3cc7196866ec5918f168f67443a46072625c030ebd",
+        "bytes": 10397736,
+        "triangles": 38906,
         "joints": 20,
-        "clips": [
-          "Idle_Breath",
-          "Walk_Cycle"
-        ],
-        "status": "locally_rigged_and_Godot_import_verified"
+        "source_actions": ["Idle_Breath", "Walk_Cycle"],
+        "clips": ["Idle_Breath", "Walk"],
+        "clip_duration_seconds": 1.23,
+        "status": "temporary_approximate_local_rig_and_clips_import_verified"
       }
     ]
   },
@@ -201,12 +223,12 @@
     {"id": "pvfx_aoe_telegraph", "path": "res://assets/egypt_art/vfx/pvfx/telegraph/frames/frame_01.png", "sequence_directory": "res://assets/egypt_art/vfx/pvfx/telegraph/frames/", "manifest": "res://assets/egypt_art/vfx/pvfx/telegraph/manifest.json", "frame_count": 19, "frame_duration_ms": 65, "source_size": [96, 64], "source": "Studio Deimos / nerijs", "source_url": "https://nerijs.itch.io/pvfx-foundry", "license": "CC0 1.0", "features": ["ground_facing_sprite3d", "reconstructed_full_frames_from_pvfx_trim_metadata", "boss_aoe_warning_only"]},
     {"id": "local_kain_afterimage", "path": "res://scripts/combat_presentation.gd", "source": "local runtime effect from the active Kain visual_root", "license": "local_project_art", "features": ["translucent_duplicate", "0.6m_offset_behind_dash_direction", "0.24_second_fade", "no_external_asset"]},
     {"id": "sekht_gate_ruins", "factory_method": "ArtShowcase._build_sekht_gate", "features": ["3td_ruin_arch", "temple_backdrop", "wall_segments", "broken_obsidian_pylons", "sun_disk", "seal_cracks", "copper_point_lights"]},
-    {"id": "user_upload_model_a_figure_1_rigged","model_path": "res://assets/egypt_art/user_uploads/model_a_figure_1_rigged.glb","source": "User-provided (ownership or permission confirmed by user)","license": "user_permission_not_CC0_or_CC-BY","features": ["locally_rigged_and_Godot_import_verified","local_optimization","not_assigned_to_gameplay_role","approximate_local_skeleton_and_idle_walk_clips"]},
-    {"id": "user_upload_model_a_figure_2_opt","model_path": "res://assets/egypt_art/user_uploads/model_a_figure_2_opt.glb","source": "User-provided (ownership or permission confirmed by user)","license": "user_permission_not_CC0_or_CC-BY","features": ["optimized_static_no_source_rig","local_optimization","not_assigned_to_gameplay_role"]},
-    {"id": "user_upload_model_a_figure_3_opt","model_path": "res://assets/egypt_art/user_uploads/model_a_figure_3_opt.glb","source": "User-provided (ownership or permission confirmed by user)","license": "user_permission_not_CC0_or_CC-BY","features": ["optimized_static_no_source_rig","local_optimization","not_assigned_to_gameplay_role"]},
-    {"id": "user_upload_model_a_blade_prop","model_path": "res://assets/egypt_art/user_uploads/model_a_blade_prop.glb","source": "User-provided (ownership or permission confirmed by user)","license": "user_permission_not_CC0_or_CC-BY","features": ["separated_static_prop","local_optimization","not_assigned_to_gameplay_role"]},
-    {"id": "user_upload_model_b_guard_1_rigged","model_path": "res://assets/egypt_art/user_uploads/model_b_guard_1_rigged.glb","source": "User-provided (ownership or permission confirmed by user)","license": "user_permission_not_CC0_or_CC-BY","features": ["locally_rigged_and_Godot_import_verified","local_optimization","not_assigned_to_gameplay_role","approximate_local_skeleton_and_idle_walk_clips"]},
-    {"id": "user_upload_model_b_guard_2_opt","model_path": "res://assets/egypt_art/user_uploads/model_b_guard_2_opt.glb","source": "User-provided (ownership or permission confirmed by user)","license": "user_permission_not_CC0_or_CC-BY","features": ["optimized_static_no_source_rig","local_optimization","not_assigned_to_gameplay_role"]},
-    {"id": "user_upload_model_b_guard_3_rigged","model_path": "res://assets/egypt_art/user_uploads/model_b_guard_3_rigged.glb","source": "User-provided (ownership or permission confirmed by user)","license": "user_permission_not_CC0_or_CC-BY","features": ["locally_rigged_and_Godot_import_verified","local_optimization","not_assigned_to_gameplay_role","approximate_local_skeleton_and_idle_walk_clips"]}
+    {"id": "user_upload_model_a_figure_1_rigged", "model_path": "res://assets/egypt_art/user_uploads/model_a_figure_1_rigged.glb", "source": "User-provided (ownership or permission confirmed by user)", "license": "user_permission_not_CC0_or_CC-BY", "features": ["20_bone_approximate_local_rig", "all_vertex_weights_normalized_sum_1_max4", "local_approximate_Idle_Breath_and_Walk", "local_PBR_material_no_texture", "local_optimization", "not_assigned_to_gameplay_role"]},
+    {"id": "user_upload_model_a_figure_2_rigged", "model_path": "res://assets/egypt_art/user_uploads/model_a_figure_2_rigged.glb", "source": "User-provided (ownership or permission confirmed by user)", "license": "user_permission_not_CC0_or_CC-BY", "features": ["20_bone_approximate_local_rig", "all_vertex_weights_normalized_sum_1_max4", "local_approximate_Idle_Breath_and_Walk", "local_PBR_material_no_texture", "local_optimization", "not_assigned_to_gameplay_role"]},
+    {"id": "user_upload_model_a_figure_3_rigged", "model_path": "res://assets/egypt_art/user_uploads/model_a_figure_3_rigged.glb", "source": "User-provided (ownership or permission confirmed by user)", "license": "user_permission_not_CC0_or_CC-BY", "features": ["20_bone_approximate_local_rig", "all_vertex_weights_normalized_sum_1_max4", "local_approximate_Idle_Breath_and_Walk", "local_PBR_material_no_texture", "local_optimization", "not_assigned_to_gameplay_role"]},
+    {"id": "user_upload_model_a_blade_prop", "model_path": "res://assets/egypt_art/user_uploads/model_a_blade_prop.glb", "source": "User-provided (ownership or permission confirmed by user)", "license": "user_permission_not_CC0_or_CC-BY", "features": ["separated_static_prop", "local_optimization", "not_assigned_to_gameplay_role"]},
+    {"id": "user_upload_model_b_guard_1_rigged", "model_path": "res://assets/egypt_art/user_uploads/model_b_guard_1_rigged.glb", "source": "User-provided (ownership or permission confirmed by user)", "license": "user_permission_not_CC0_or_CC-BY", "features": ["20_bone_approximate_local_rig", "all_vertex_weights_normalized_sum_1_max4", "local_approximate_Idle_Breath_and_Walk", "two_embedded_1024x1024_PNG_maps", "local_optimization", "not_assigned_to_gameplay_role"]},
+    {"id": "user_upload_model_b_guard_2_rigged", "model_path": "res://assets/egypt_art/user_uploads/model_b_guard_2_rigged.glb", "source": "User-provided (ownership or permission confirmed by user)", "license": "user_permission_not_CC0_or_CC-BY", "features": ["20_bone_approximate_local_rig", "all_vertex_weights_normalized_sum_1_max4", "local_approximate_Idle_Breath_and_Walk", "two_embedded_1024x1024_PNG_maps", "local_optimization", "not_assigned_to_gameplay_role"]},
+    {"id": "user_upload_model_b_guard_3_rigged", "model_path": "res://assets/egypt_art/user_uploads/model_b_guard_3_rigged.glb", "source": "User-provided (ownership or permission confirmed by user)", "license": "user_permission_not_CC0_or_CC-BY", "features": ["20_bone_approximate_local_rig", "all_vertex_weights_normalized_sum_1_max4", "local_approximate_Idle_Breath_and_Walk", "two_embedded_1024x1024_PNG_maps", "local_optimization", "not_assigned_to_gameplay_role"]}
   ]
 }

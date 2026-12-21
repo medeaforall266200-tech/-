@@ -47,7 +47,7 @@ func _run() -> void:
     _check_data_contract()
     _check_external_model_quality()
     _check_external_assignments()
-    _check_user_upload_assets()
+    await _check_user_upload_assets()
     _check_credits_coverage()
     await _check_showcase_and_sockets()
     await process_frame
@@ -128,42 +128,96 @@ func _check_rigged_external(asset_name: String, minimum_bones: int, required_cli
 
 func _check_user_upload_assets() -> void:
     var base := "res://assets/egypt_art/user_uploads/"
-    var rigged := {
-        "model_a_figure_1_rigged.glb": 20,
-        "model_b_guard_1_rigged.glb": 20,
-        "model_b_guard_3_rigged.glb": 20,
+    var expected_triangles := {
+        "model_a_figure_1_rigged.glb": 32942,
+        "model_a_figure_2_rigged.glb": 32320,
+        "model_a_figure_3_rigged.glb": 18492,
+        "model_b_guard_1_rigged.glb": 30290,
+        "model_b_guard_2_rigged.glb": 44360,
+        "model_b_guard_3_rigged.glb": 38906,
     }
-    for file_name in rigged:
+    var host := Node3D.new()
+    root.add_child(host)
+    for file_name_value in expected_triangles.keys():
+        var file_name := String(file_name_value)
         var model := _load_model(base + file_name)
         if model == null:
             continue
+        host.add_child(model)
         var skeletons := model.find_children("*", "Skeleton3D", true, false)
-        var bone_count := 0
-        for skeleton_node in skeletons:
-            bone_count = maxi(bone_count, (skeleton_node as Skeleton3D).get_bone_count())
-        if bone_count < int(rigged[file_name]):
-            failures.append("User GLB rig has too few imported bones: " + file_name)
-        var clips: Array[String] = []
-        for player_node in model.find_children("*", "AnimationPlayer", true, false):
-            for clip in (player_node as AnimationPlayer).get_animation_list():
-                clips.append(String(clip).to_lower())
-        if not clips.any(func(clip: String) -> bool: return "idle_breath" in clip):
-            failures.append("User GLB is missing local Idle_Breath clip: " + file_name)
-        if not clips.any(func(clip: String) -> bool: return "walk" in clip):
-            failures.append("User GLB is missing local Walk clip: " + file_name)
-        model.free()
-
-    for file_name in ["model_a_figure_2_opt.glb", "model_a_figure_3_opt.glb", "model_b_guard_2_opt.glb", "model_a_blade_prop.glb"]:
-        var model := _load_model(base + file_name)
-        if model == null:
+        var players := model.find_children("*", "AnimationPlayer", true, false)
+        if skeletons.is_empty() or players.is_empty():
+            failures.append("User GLB is missing its provisional local rig or clips: " + file_name)
+            model.queue_free()
+            await process_frame
             continue
-        if not model.find_children("*", "Skeleton3D", true, false).is_empty():
-            failures.append("User GLB documented static unexpectedly contains skeleton: " + file_name)
-        if not model.find_children("*", "AnimationPlayer", true, false).is_empty():
-            failures.append("User GLB documented static unexpectedly contains animation: " + file_name)
-        model.free()
-    if ResourceLoader.load("res://scenes/user_glb_comparison.tscn") as PackedScene == null:
+        var skeleton := skeletons[0] as Skeleton3D
+        var player := players[0] as AnimationPlayer
+        if skeleton.get_bone_count() != 20:
+            failures.append("User GLB should import exactly 20 local bones: %s (%d)" % [file_name, skeleton.get_bone_count()])
+        for clip_name in ["Idle_Breath", "Walk"]:
+            if not player.has_animation(clip_name):
+                failures.append("User GLB is missing provisional local clip %s: %s" % [clip_name, file_name])
+            elif player.get_animation(clip_name).length < 1.2:
+                failures.append("User GLB local clip is unexpectedly short: %s / %s" % [file_name, clip_name])
+        if player.has_animation("Walk"):
+            var thigh := skeleton.find_bone("thigh.L")
+            var shin := skeleton.find_bone("shin.L")
+            if thigh < 0 or shin < 0:
+                failures.append("User GLB walk rig is missing expected leg bones: " + file_name)
+            else:
+                player.play("Walk")
+                player.seek(0.0, true)
+                await process_frame
+                var thigh_start := skeleton.get_bone_pose(thigh)
+                var shin_start := skeleton.get_bone_pose(shin)
+                player.seek(0.30, true)
+                await process_frame
+                var thigh_end := skeleton.get_bone_pose(thigh)
+                var shin_end := skeleton.get_bone_pose(shin)
+                var thigh_delta := rad_to_deg(thigh_start.basis.get_rotation_quaternion().angle_to(thigh_end.basis.get_rotation_quaternion()))
+                var shin_delta := rad_to_deg(shin_start.basis.get_rotation_quaternion().angle_to(shin_end.basis.get_rotation_quaternion()))
+                if thigh_delta < 8.0 or shin_delta < 4.0:
+                    failures.append("User GLB Walk clip has insufficient leg motion: %s (thigh %.1f°, shin %.1f°)" % [file_name, thigh_delta, shin_delta])
+        model.queue_free()
+        await process_frame
+
+    var blade := _load_model(base + "model_a_blade_prop.glb")
+    if blade != null:
+        if not blade.find_children("*", "Skeleton3D", true, false).is_empty():
+            failures.append("Separated blade prop should remain static")
+        if not blade.find_children("*", "AnimationPlayer", true, false).is_empty():
+            failures.append("Separated blade prop unexpectedly contains animation")
+        blade.free()
+    for retired_file in ["model_a_figure_2_opt.glb", "model_a_figure_3_opt.glb", "model_b_guard_2_opt.glb"]:
+        if FileAccess.file_exists(base + retired_file):
+            failures.append("Superseded static user GLB remains in the project: " + retired_file)
+    var comparison_scene := ResourceLoader.load("res://scenes/user_glb_comparison.tscn") as PackedScene
+    if comparison_scene == null:
         failures.append("User GLB comparison scene failed to load")
+    else:
+        var comparison := comparison_scene.instantiate()
+        host.add_child(comparison)
+        await process_frame
+        for file_name_value in expected_triangles.keys():
+            var file_name := String(file_name_value)
+            var base_name := file_name.get_basename()
+            for clip_name in ["Idle_Breath", "Walk"]:
+                var displayed_model := comparison.find_child(base_name + "_" + clip_name, true, false) as Node3D
+                if displayed_model == null:
+                    failures.append("Comparison scene is missing %s pose for %s" % [clip_name, file_name])
+                    continue
+                var displayed_players := displayed_model.find_children("*", "AnimationPlayer", true, false)
+                if displayed_players.is_empty():
+                    failures.append("Comparison model has no AnimationPlayer: " + file_name)
+                else:
+                    var displayed_player := displayed_players[0] as AnimationPlayer
+                    if not displayed_player.is_playing() or displayed_player.current_animation != clip_name:
+                        failures.append("Comparison model is not playing %s: %s" % [clip_name, file_name])
+        comparison.queue_free()
+        await process_frame
+    host.queue_free()
+    await process_frame
 
 func _check_static_external(asset_name: String) -> void:
     var path := EXTERNAL_DIR + asset_name + ".glb"
