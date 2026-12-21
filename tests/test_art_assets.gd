@@ -47,6 +47,7 @@ func _run() -> void:
     _check_data_contract()
     _check_external_model_quality()
     _check_external_assignments()
+    _check_user_upload_assets()
     _check_credits_coverage()
     await _check_showcase_and_sockets()
     await process_frame
@@ -124,6 +125,45 @@ func _check_rigged_external(asset_name: String, minimum_bones: int, required_cli
         if not found:
             failures.append("Rigged GLB is missing animation '%s': %s" % [required_clip, path])
     model.free()
+
+func _check_user_upload_assets() -> void:
+    var base := "res://assets/egypt_art/user_uploads/"
+    var rigged := {
+        "model_a_figure_1_rigged.glb": 20,
+        "model_b_guard_1_rigged.glb": 20,
+        "model_b_guard_3_rigged.glb": 20,
+    }
+    for file_name in rigged:
+        var model := _load_model(base + file_name)
+        if model == null:
+            continue
+        var skeletons := model.find_children("*", "Skeleton3D", true, false)
+        var bone_count := 0
+        for skeleton_node in skeletons:
+            bone_count = maxi(bone_count, (skeleton_node as Skeleton3D).get_bone_count())
+        if bone_count < int(rigged[file_name]):
+            failures.append("User GLB rig has too few imported bones: " + file_name)
+        var clips: Array[String] = []
+        for player_node in model.find_children("*", "AnimationPlayer", true, false):
+            for clip in (player_node as AnimationPlayer).get_animation_list():
+                clips.append(String(clip).to_lower())
+        if not clips.any(func(clip: String) -> bool: return "idle_breath" in clip):
+            failures.append("User GLB is missing local Idle_Breath clip: " + file_name)
+        if not clips.any(func(clip: String) -> bool: return "walk" in clip):
+            failures.append("User GLB is missing local Walk clip: " + file_name)
+        model.free()
+
+    for file_name in ["model_a_figure_2_opt.glb", "model_a_figure_3_opt.glb", "model_b_guard_2_opt.glb", "model_a_blade_prop.glb"]:
+        var model := _load_model(base + file_name)
+        if model == null:
+            continue
+        if not model.find_children("*", "Skeleton3D", true, false).is_empty():
+            failures.append("User GLB documented static unexpectedly contains skeleton: " + file_name)
+        if not model.find_children("*", "AnimationPlayer", true, false).is_empty():
+            failures.append("User GLB documented static unexpectedly contains animation: " + file_name)
+        model.free()
+    if ResourceLoader.load("res://scenes/user_glb_comparison.tscn") as PackedScene == null:
+        failures.append("User GLB comparison scene failed to load")
 
 func _check_static_external(asset_name: String) -> void:
     var path := EXTERNAL_DIR + asset_name + ".glb"
