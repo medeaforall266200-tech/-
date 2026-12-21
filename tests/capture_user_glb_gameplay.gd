@@ -1,11 +1,14 @@
 extends SceneTree
 
-const OUTPUT_PATH := "res://screenshots/user_glb_runtime_gameplay.png"
+const OUTPUT_PATH := "res://screenshots/user_glb_combat_clips_brightened.png"
 const FONT_BOLD := preload("res://assets/ui/NotoNaskhArabic-Bold.ttf")
 const MINION_X := [-5.4, -1.8, 1.8, 5.4]
 const ALLY_X := [-3.8, 3.8]
 const MINION_LABELS := ["Ashbound A-1", "Ashbound B-1", "Ashbound A-2", "Ashbound B-2"]
 const ALLY_LABELS := ["حارس سِخت B-3", "حارس سِخت A-3"]
+const MINION_CLIPS := ["Local_Approx_Attack_Slash", "Local_Approx_Guard", "Local_Approx_Hit_Recoil", "Local_Approx_Fall"]
+const ALLY_CLIPS := ["Local_Approx_Attack_Slash", "Local_Approx_Guard"]
+const ACTION_LABELS := ["هجوم", "صدّ", "ارتداد", "سقوط"]
 
 func _initialize() -> void:
     root.borderless = true
@@ -36,10 +39,10 @@ func _capture() -> void:
 
     for index in range(4):
         var enemy := enemies[index] as CharacterBody3D
-        _place_actor(game, enemy, Vector3(MINION_X[index], 0.0, -28.0), MINION_LABELS[index], index % 2 == 0)
+        _place_actor(game, enemy, Vector3(MINION_X[index], 0.0, -28.0), MINION_LABELS[index], MINION_CLIPS[index], ACTION_LABELS[index])
     for index in range(2):
         var ally := companions[index] as CharacterBody3D
-        _place_actor(game, ally, Vector3(ALLY_X[index], 0.0, -31.0), ALLY_LABELS[index], index == 0)
+        _place_actor(game, ally, Vector3(ALLY_X[index], 0.0, -31.0), ALLY_LABELS[index], ALLY_CLIPS[index], ACTION_LABELS[index])
 
     var player := game.get("player") as CharacterBody3D
     if player != null:
@@ -57,11 +60,18 @@ func _capture() -> void:
     var camera := game.get("camera") as Camera3D
     if camera != null:
         camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-        camera.size = 11.8
+        camera.size = 9.6
         camera.far = 240.0
-        camera.global_position = Vector3(0.0, 13.0, -10.0)
-        camera.look_at(Vector3(0.0, 4.2, -30.0), Vector3.UP)
+        camera.global_position = Vector3(0.0, 11.0, -10.0)
+        camera.look_at(Vector3(0.0, 2.4, -30.0), Vector3.UP)
         camera.current = true
+    var capture_fill := DirectionalLight3D.new()
+    capture_fill.name = "CaptureOnlyCharacterFill"
+    capture_fill.light_color = Color("#e8d7c1")
+    capture_fill.light_energy = 1.1
+    capture_fill.shadow_enabled = false
+    capture_fill.rotation_degrees = Vector3(-38.0, 0.0, 0.0)
+    game.add_child(capture_fill)
 
     game.call("start_game")
     var hud := game.get("hud") as CanvasLayer
@@ -95,7 +105,7 @@ func _capture() -> void:
     await process_frame
     quit(0)
 
-func _place_actor(game: Node3D, actor: CharacterBody3D, target: Vector3, label_text: String, walk: bool) -> void:
+func _place_actor(game: Node3D, actor: CharacterBody3D, target: Vector3, label_text: String, clip_name: String, action_label: String) -> void:
     if actor == null:
         return
     var x := target.x
@@ -103,8 +113,14 @@ func _place_actor(game: Node3D, actor: CharacterBody3D, target: Vector3, label_t
     actor.global_position = Vector3(x, float(game.call("ground_height_at", x, z)) + 0.04, z)
     actor.rotation.y = 0.0
     actor.set_physics_process(false)
-    actor.call("_play_animation", "walk" if walk else "idle")
-    _add_capture_label(actor, label_text + (" · Walk" if walk else " · Idle"))
+    var animation_player := actor.get("animation_player") as AnimationPlayer
+    if animation_player != null and animation_player.has_animation(clip_name):
+        animation_player.play(clip_name)
+        animation_player.seek(animation_player.get_animation(clip_name).length * 0.55, true)
+        animation_player.pause()
+    else:
+        push_error("Capture model is missing expected local clip: " + clip_name)
+    _add_capture_label(actor, label_text + " · " + action_label)
 
 func _add_capture_label(actor: CharacterBody3D, label_text: String) -> void:
     var label := Label3D.new()

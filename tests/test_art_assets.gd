@@ -160,6 +160,37 @@ func _check_user_upload_assets() -> void:
                 failures.append("User GLB is missing provisional local clip %s: %s" % [clip_name, file_name])
             elif player.get_animation(clip_name).length < 1.2:
                 failures.append("User GLB local clip is unexpectedly short: %s / %s" % [file_name, clip_name])
+        for clip_name in ["Local_Approx_Attack_Slash", "Local_Approx_Guard", "Local_Approx_Hit_Recoil", "Local_Approx_Fall"]:
+            if not player.has_animation(clip_name):
+                failures.append("User GLB is missing locally authored keyframed clip %s: %s" % [clip_name, file_name])
+                continue
+            var clip := player.get_animation(clip_name)
+            if clip.length < 0.5 or clip.get_track_count() == 0:
+                failures.append("User GLB local action clip has no useful duration/tracks: %s / %s" % [file_name, clip_name])
+                continue
+            player.play("Idle_Breath")
+            player.seek(0.0, true)
+            player.pause()
+            await process_frame
+            var rest_poses: Array[Transform3D] = []
+            for bone_index in skeleton.get_bone_count():
+                rest_poses.append(skeleton.get_bone_pose(bone_index))
+            player.play(clip_name)
+            player.seek(clip.length * 0.55, true)
+            player.pause()
+            await process_frame
+            var max_joint_delta := 0.0
+            for bone_index in skeleton.get_bone_count():
+                var rest_pose := rest_poses[bone_index]
+                var animated_pose := skeleton.get_bone_pose(bone_index)
+                var joint_delta := rad_to_deg(rest_pose.basis.get_rotation_quaternion().angle_to(animated_pose.basis.get_rotation_quaternion()))
+                max_joint_delta = maxf(max_joint_delta, joint_delta)
+            print("USER_GLB_ACTION_METRIC model=%s clip=%s max_joint_rotation_degrees=%.1f" % [file_name, clip_name, max_joint_delta])
+            if max_joint_delta < 8.0:
+                failures.append("User GLB local clip has no measurable joint movement: %s / %s (%.1f°)" % [file_name, clip_name, max_joint_delta])
+        var imported_meshes := model.find_children("*", "MeshInstance3D", true, false)
+        if imported_meshes.size() != 1:
+            failures.append("User GLB should contain only its weighted character mesh after helper cleanup: %s (%d meshes)" % [file_name, imported_meshes.size()])
         if player.has_animation("Walk"):
             var thigh := skeleton.find_bone("thigh.L")
             var shin := skeleton.find_bone("shin.L")
@@ -326,6 +357,44 @@ func _check_data_contract() -> void:
         if str(combat_asset_licenses.get(asset_id, "")) != str(required_combat_licenses[asset_id]):
             failures.append("Combat asset source/license is missing or changed in manifest: " + asset_id)
     _check_character_model_audit(manifest)
+    var user_audit: Dictionary = manifest.get("user_upload_audit", {})
+    var processing: Dictionary = user_audit.get("processing", {})
+    var helper_cleanup: Dictionary = processing.get("unweighted_helper_cleanup", {})
+    if str(helper_cleanup.get("removed_object", "")) != "Icosphere" or int(helper_cleanup.get("per_model_vertices", 0)) != 42 or int(helper_cleanup.get("per_model_triangles", 0)) != 80:
+        failures.append("User GLB unweighted-helper cleanup is missing its measured mesh details")
+    var gameplay_variants: Dictionary = processing.get("gameplay_visual_variants", {})
+    var required_user_action_clips := ["Local_Approx_Attack_Slash", "Local_Approx_Guard", "Local_Approx_Hit_Recoil", "Local_Approx_Fall"]
+    for clip_name in required_user_action_clips:
+        if not gameplay_variants.get("additional_action_clips_present", []).has(clip_name):
+            failures.append("User GLB action clip is missing from the manifest: " + clip_name)
+    if not bool(gameplay_variants.get("attack_animation_clips_present", false)):
+        failures.append("Manifest incorrectly reports that local attack presentation clips are absent")
+    var rigged_model_count := 0
+    for model_value in user_audit.get("models", []):
+        if not model_value is Dictionary or int(model_value.get("joints", 0)) != 20:
+            continue
+        rigged_model_count += 1
+        for clip_name in ["Idle_Breath", "Walk"] + required_user_action_clips:
+            if not model_value.get("clips", []).has(clip_name):
+                failures.append("User GLB manifest entry is missing %s: %s" % [clip_name, str(model_value.get("path", ""))])
+    if rigged_model_count != 6:
+        failures.append("Manifest should document exactly six 20-bone user GLBs")
+    var basecolor_tuning: Dictionary = processing.get("basecolor_tuning", {})
+    var before_rgb: Array = basecolor_tuning.get("visible_rgb_mean_before", [])
+    var after_rgb: Array = basecolor_tuning.get("visible_rgb_mean_after", [])
+    if not is_equal_approx(float(basecolor_tuning.get("gamma", 0.0)), 0.75):
+        failures.append("User GLB B base-color gamma adjustment is missing from the manifest")
+    if before_rgb.size() != 3 or after_rgb.size() != 3:
+        failures.append("User GLB B base-color RGB measurements are missing")
+    else:
+        for channel in range(3):
+            if float(after_rgb[channel]) <= float(before_rgb[channel]):
+                failures.append("User GLB B base-color channel did not brighten")
+    if not bool(basecolor_tuning.get("alpha_preserved", false)) or bool(basecolor_tuning.get("metallic_roughness_texture_changed", true)):
+        failures.append("User GLB B texture adjustment must preserve alpha and leave metal/roughness unchanged")
+    var brightened_preview := str(gameplay_variants.get("runtime_preview", ""))
+    if brightened_preview != "res://screenshots/user_glb_combat_clips_brightened.png" or not ResourceLoader.exists(brightened_preview):
+        failures.append("Manifest is missing the latest Godot preview of the brighter user GLBs")
 
 func _check_character_model_audit(manifest: Dictionary) -> void:
     var audit_value = manifest.get("character_model_audit", {})
