@@ -78,7 +78,11 @@ func _run() -> void:
             sample_enemy.call("_play_animation", "walk")
             _expect(enemy_player.current_animation == "Walk", "Enemy walking should use its imported Walk clip")
             sample_enemy.call("_play_animation", "attack")
-            _expect(enemy_player.current_animation == "Walk", "No invented attack clip should replace the available Walk clip")
+            _expect(enemy_player.current_animation == "Local_Approx_Attack_Slash", "Enemy attack hint should select the locally authored presentation clip")
+            sample_enemy.call("_play_animation", "hit")
+            _expect(enemy_player.current_animation == "Local_Approx_Hit_Recoil", "Enemy hit hint should select the locally authored recoil clip")
+            sample_enemy.call("_play_animation", "fall")
+            _expect(enemy_player.current_animation == "Local_Approx_Fall", "Enemy fall hint should select the locally authored fall pose")
     if companions.size() > 0:
         var sample_ally := companions[0] as CharacterBody3D
         var ally_player := sample_ally.get("animation_player") as AnimationPlayer
@@ -86,7 +90,9 @@ func _run() -> void:
             sample_ally.call("_play_animation", "walk")
             _expect(ally_player.current_animation == "Walk", "Guardian walking should use its imported Walk clip")
             sample_ally.call("_play_animation", "slash")
-            _expect(ally_player.current_animation == "Walk", "No invented slash clip should replace the available Walk clip")
+            _expect(ally_player.current_animation == "Local_Approx_Attack_Slash", "Guardian slash hint should select the locally authored attack presentation clip")
+            sample_ally.call("_play_animation", "guard")
+            _expect(ally_player.current_animation == "Local_Approx_Guard", "Guardian guard hint should select the locally authored guard pose")
 
     game.queue_free()
     await process_frame
@@ -128,11 +134,11 @@ func _check_entity_variant(entity: CharacterBody3D, expected_file: String, label
         var animation_player := animation_players[0] as AnimationPlayer
         _expect(animation_player.has_animation("Idle_Breath"), label + " is missing its actual Idle_Breath clip")
         _expect(animation_player.has_animation("Walk"), label + " is missing its actual Walk clip")
-        for clip_name in animation_player.get_animation_list():
-            var lowered := String(clip_name).to_lower()
-            _expect(not lowered.contains("attack") and not lowered.contains("slash") and not lowered.contains("strike"), label + " must not claim a generated attack clip")
+        for clip_name in ["Local_Approx_Attack_Slash", "Local_Approx_Guard", "Local_Approx_Hit_Recoil", "Local_Approx_Fall"]:
+            _expect(animation_player.has_animation(clip_name), label + " is missing local keyframed clip " + clip_name)
         _expect(animation_player.is_playing() and animation_player.current_animation == "Idle_Breath", label + " should start with the real imported Idle_Breath clip")
 
+    _expect(visual.find_children("*", "MeshInstance3D", true, false).size() == 1, label + " should not contain the removed unweighted helper mesh")
     _expect(visual.find_children("*", "CollisionShape3D", true, false).is_empty(), label + " GLB visual must not add or replace colliders")
 
 func _measure_visual_height(visual: Node3D) -> float:
