@@ -150,6 +150,39 @@ func set_selected_enemy(target: Node3D) -> bool:
 func clear_selected_enemy() -> void:
     set_selected_enemy(null)
 
+func cycle_target(direction: int = 1) -> Node3D:
+    if game_manager == null:
+        return null
+    var enemies: Array = game_manager.get("enemies")
+    var candidates: Array[Node3D] = []
+    for enemy_value in enemies:
+        var candidate := enemy_value as Node3D
+        if candidate == null or not is_instance_valid(candidate) or candidate.is_queued_for_deletion():
+            continue
+        var candidate_health = candidate.get("health")
+        if candidate_health != null and float(candidate_health) <= 0.0:
+            continue
+        candidates.append(candidate)
+    if candidates.is_empty():
+        set_selected_enemy(null)
+        return null
+
+    var next_target: Node3D
+    var current_index := candidates.find(selected_enemy)
+    if current_index < 0:
+        var closest_distance_squared := INF
+        for candidate in candidates:
+            var distance_squared := global_position.distance_squared_to(candidate.global_position)
+            if distance_squared < closest_distance_squared:
+                closest_distance_squared = distance_squared
+                next_target = candidate
+    else:
+        var step := 1 if direction >= 0 else -1
+        var next_index := posmod(current_index + step, candidates.size())
+        next_target = candidates[next_index]
+    set_selected_enemy(next_target)
+    return next_target
+
 func request_click_move(screen_position: Vector2) -> bool:
     if game_manager == null or not is_inside_tree():
         return false
