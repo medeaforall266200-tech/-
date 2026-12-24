@@ -582,6 +582,46 @@ func get_squad_order_label() -> String:
 func get_fallen_companion_count() -> int:
     return fallen_companion_slots.size()
 
+func get_next_objective_waypoint() -> Node3D:
+    if not game_started or quest_complete:
+        return null
+    if kill_count < 3:
+        var nearest_warden: Node3D
+        var nearest_distance := INF
+        for candidate in enemies:
+            if not is_instance_valid(candidate) or candidate.is_queued_for_deletion() or bool(candidate.get("is_boss")):
+                continue
+            var health_value: Variant = candidate.get("health")
+            if health_value == null or float(health_value) <= 0.0:
+                continue
+            var offset := candidate.global_position - player.global_position
+            offset.y = 0.0
+            var distance := offset.length()
+            if distance < nearest_distance:
+                nearest_distance = distance
+                nearest_warden = candidate
+        return nearest_warden
+    if not boss_defeated:
+        for candidate in enemies:
+            if not is_instance_valid(candidate) or candidate.is_queued_for_deletion() or not bool(candidate.get("is_boss")):
+                continue
+            var boss_health: Variant = candidate.get("health")
+            if boss_health != null and float(boss_health) > 0.0:
+                return candidate
+        return null
+    if crystal_marker != null and is_instance_valid(crystal_marker) and not crystal_marker.is_queued_for_deletion():
+        return crystal_marker
+    return null
+
+func get_next_objective_label() -> String:
+    if not game_started or quest_complete:
+        return ""
+    if kill_count < 3:
+        return "حارس الرماد"
+    if not boss_defeated:
+        return "كاسر الختم"
+    return "شظية الختم"
+
 func spawn_ash_shard_drop(world_position: Vector3, amount: int = 1) -> Node3D:
     if amount <= 0:
         return null
