@@ -71,12 +71,34 @@ func _run() -> void:
     player.call("take_damage", 8.0)
     _expect(is_equal_approx(float(player.get("health")), 92.0), "An incoming strike should still reduce Kain's health by eight")
     _expect(_number_text(presentation, 3) == "-8", "Incoming damage should be marked with a minus sign")
+    var hud := game.get("hud") as CanvasLayer
+    var damage_vignette: ColorRect
+    var vignette_material: ShaderMaterial
+    if hud != null:
+        damage_vignette = hud.get("damage_vignette") as ColorRect
+        if damage_vignette != null:
+            vignette_material = damage_vignette.material as ShaderMaterial
+    var strength_after_damage := float(vignette_material.get_shader_parameter("strength")) if vignette_material != null else 0.0
+    var remaining_after_damage := float(hud.get("damage_vignette_remaining")) if hud != null else 0.0
+    _expect(vignette_material != null and strength_after_damage > 0.0 and remaining_after_damage > 0.0, "Actual incoming health loss should trigger a timed screen-edge warning")
 
     player.set("parry_time", 0.55)
     player.call("take_damage", 8.0)
     _expect(is_equal_approx(float(player.get("health")), 92.0), "A successful parry should continue to prevent incoming damage")
+    _expect(hud != null and vignette_material != null and is_equal_approx(float(hud.get("damage_vignette_remaining")), remaining_after_damage), "A successful parry should not refresh the incoming-damage warning")
     _expect(is_equal_approx(float(minion.get("health")), 76.8), "The existing 1.4x parry reflection should still apply unchanged")
     _expect(_number_text(presentation, 4) == "11", "The reflected-hit popup should show rounded actual damage")
+
+    if hud != null and vignette_material != null:
+        hud.call("_process", 0.2)
+        var fading_strength := float(vignette_material.get_shader_parameter("strength"))
+        _expect(fading_strength > 0.0 and fading_strength < strength_after_damage, "The damage warning should fade instead of remaining on screen")
+        hud.call("_process", 1.0)
+        _expect(is_zero_approx(float(vignette_material.get_shader_parameter("strength"))), "The damage warning should fully clear after its short duration")
+    player.set("respawn_protection_time", 0.8)
+    player.call("take_damage", 8.0)
+    _expect(is_equal_approx(float(player.get("health")), 92.0), "Respawn protection should continue to prevent health loss")
+    _expect(hud != null and is_zero_approx(float(hud.get("damage_vignette_remaining"))), "Respawn protection should not activate the incoming-damage warning")
 
     var first_number := _number(presentation, 1)
     _expect(first_number != null and first_number.no_depth_test and first_number.billboard == BaseMaterial3D.BILLBOARD_ENABLED, "Damage labels should face the camera and remain readable through scene geometry")

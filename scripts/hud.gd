@@ -10,17 +10,22 @@ const ICON_W = preload("res://assets/egypt_art/icons/w_shield.png")
 const ICON_E = preload("res://assets/egypt_art/icons/e_dash.png")
 const ICON_R = preload("res://assets/egypt_art/icons/r_storm.png")
 const ICON_T = preload("res://assets/egypt_art/icons/t_squad.png")
+const PLAYER_DAMAGE_VIGNETTE_SHADER = preload("res://assets/shaders/player_damage_vignette.gdshader")
 const GOLD := Color("#e6bf7b")
 const TEXT_MAIN := Color("#f3eee3")
 const TEXT_MUTED := Color("#b7bbc6")
 const PANEL_COLOR := Color(0.045, 0.065, 0.105, 0.91)
 const PANEL_BORDER := Color(0.73, 0.49, 0.27, 0.72)
+const DAMAGE_VIGNETTE_DURATION := 0.52
 
 var game_manager: Node
 var root: Control
 var title_overlay: Control
 var continue_button: Button
 var hud_overlay: Control
+var damage_vignette: ColorRect
+var damage_vignette_strength := 0.0
+var damage_vignette_remaining := 0.0
 var pause_overlay: Control
 var victory_overlay: Control
 var health_bar: ProgressBar
@@ -63,6 +68,7 @@ func setup(manager: Node) -> void:
     show_title()
 
 func _process(delta: float) -> void:
+    _update_damage_vignette(delta)
     if toast_time > 0.0:
         toast_time -= delta
         if toast_time <= 0.0 and toast_panel != null:
@@ -204,6 +210,16 @@ func _build_hud() -> void:
     hud_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     hud_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
     root.add_child(hud_overlay)
+
+    damage_vignette = ColorRect.new()
+    damage_vignette.name = "PlayerDamageVignette"
+    damage_vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    damage_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var vignette_material := ShaderMaterial.new()
+    vignette_material.shader = PLAYER_DAMAGE_VIGNETTE_SHADER
+    vignette_material.set_shader_parameter("strength", 0.0)
+    damage_vignette.material = vignette_material
+    hud_overlay.add_child(damage_vignette)
 
     var health_panel := PanelContainer.new()
     health_panel.position = Vector2(26.0, 24.0)
@@ -492,6 +508,31 @@ func show_pause(paused: bool) -> void:
         hud_overlay.visible = false
     else:
         hud_overlay.visible = true
+
+func show_player_damage_feedback(actual_damage: float, max_health: float) -> void:
+    if actual_damage <= 0.0 or damage_vignette == null:
+        return
+    var severity := clampf(actual_damage / maxf(max_health, 1.0), 0.0, 1.0)
+    var next_strength := clampf(0.42 + severity * 0.45, 0.42, 0.87)
+    damage_vignette_strength = maxf(damage_vignette_strength, next_strength)
+    damage_vignette_remaining = DAMAGE_VIGNETTE_DURATION
+    _set_damage_vignette_strength(damage_vignette_strength)
+
+func _update_damage_vignette(delta: float) -> void:
+    if damage_vignette_remaining <= 0.0:
+        return
+    damage_vignette_remaining = maxf(0.0, damage_vignette_remaining - delta)
+    var fade_ratio := damage_vignette_remaining / DAMAGE_VIGNETTE_DURATION
+    _set_damage_vignette_strength(damage_vignette_strength * fade_ratio)
+    if damage_vignette_remaining <= 0.0:
+        damage_vignette_strength = 0.0
+
+func _set_damage_vignette_strength(strength: float) -> void:
+    if damage_vignette == null:
+        return
+    var shader_material := damage_vignette.material as ShaderMaterial
+    if shader_material != null:
+        shader_material.set_shader_parameter("strength", clampf(strength, 0.0, 1.0))
 
 func show_message(message: String, duration: float = 2.5) -> void:
     if toast_label == null:

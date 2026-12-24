@@ -609,7 +609,9 @@ func take_damage(amount: float) -> void:
         return
     var health_before := health
     health = maxf(0.0, health - amount)
-    _show_damage_feedback(self, health_before, Color("#ff7180"), "-")
+    var actual_damage := _show_damage_feedback(self, health_before, Color("#ff7180"), "-")
+    if actual_damage > 0.0 and game_manager.hud != null:
+        game_manager.hud.call("show_player_damage_feedback", actual_damage, max_health)
     stagger_time = 0.22
     if health <= 0.0:
         health = max_health
