@@ -5,6 +5,8 @@ const USER_GLB_VISUALS = preload("res://scripts/art/user_glb_variant_visual.gd")
 const MOVE_SPEED := 6.1
 const MOVE_ACCEL := 19.0
 const MAX_HEALTH := 155.0
+const HOLD_ATTACK_RANGE := 2.55
+const HOLD_ARRIVAL_RADIUS := 0.55
 
 var game_manager: Node
 var leader: CharacterBody3D
@@ -15,6 +17,7 @@ var animation_player: AnimationPlayer
 var current_animation := ""
 var hold_position := Vector3.ZERO
 var visual_root: Node3D
+var hold_marker: MeshInstance3D
 
 func configure(manager: Node, leader_body: CharacterBody3D, slot: int) -> void:
     game_manager = manager
@@ -32,6 +35,7 @@ func _ready() -> void:
     hold_position = global_position
     _load_character_model()
     _add_oath_ring()
+    _build_hold_marker()
     _play_animation("idle")
 
 func _load_character_model() -> void:
@@ -91,6 +95,29 @@ func _add_oath_ring() -> void:
     ring.material_override = material
     add_child(ring)
 
+func _build_hold_marker() -> void:
+    if game_manager == null:
+        return
+    hold_marker = MeshInstance3D.new()
+    hold_marker.name = "GuardianHoldPoint_%02d" % (formation_slot + 1)
+    var ring_mesh := TorusMesh.new()
+    ring_mesh.inner_radius = 0.68
+    ring_mesh.outer_radius = 0.79
+    ring_mesh.rings = 32
+    ring_mesh.ring_segments = 8
+    hold_marker.mesh = ring_mesh
+    hold_marker.visible = false
+    hold_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(0.92, 0.69, 0.36, 0.78)
+    material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    material.emission_enabled = true
+    material.emission = Color("#eab45f")
+    material.emission_energy_multiplier = 0.72
+    hold_marker.material_override = material
+    game_manager.add_child(hold_marker)
+
 func _physics_process(delta: float) -> void:
     if attack_timer > 0.0:
         attack_timer = maxf(0.0, attack_timer - delta)
@@ -101,6 +128,11 @@ func _physics_process(delta: float) -> void:
         return
 
     var order: int = game_manager.squad_order
+    if order == 1:
+        _hold_order_step(delta)
+        return
+    if hold_marker != null:
+        hold_marker.visible = false
     var target_range := 34.0 if order == 2 else 10.0
     var target: Node3D = game_manager.get_nearest_enemy_from(global_position, target_range)
     var destination := global_position
@@ -138,6 +170,39 @@ func _physics_process(delta: float) -> void:
     _apply_gravity(delta)
     move_and_slide()
 
+func _hold_order_step(delta: float) -> void:
+    if hold_marker != null:
+        var ground_y := float(game_manager.call("ground_height_at", hold_position.x, hold_position.z))
+        hold_marker.global_position = Vector3(hold_position.x, ground_y + 0.075, hold_position.z)
+        hold_marker.visible = true
+
+    var anchor_offset := hold_position - global_position
+    anchor_offset.y = 0.0
+    var threat: Node3D = game_manager.get_nearest_enemy_from(global_position, HOLD_ATTACK_RANGE) as Node3D
+    if anchor_offset.length() <= HOLD_ARRIVAL_RADIUS and threat != null:
+        _stop_horizontal_motion(delta)
+        var toward_threat: Vector3 = threat.global_position - global_position
+        toward_threat.y = 0.0
+        if toward_threat.length() > 0.01:
+            rotation.y = lerp_angle(rotation.y, atan2(toward_threat.x, toward_threat.z), 1.0 - exp(-delta * 9.0))
+        if attack_timer <= 0.0:
+            _attack_target(threat)
+        else:
+            _play_animation("idle")
+    elif anchor_offset.length() > HOLD_ARRIVAL_RADIUS:
+        var direction := anchor_offset.normalized()
+        velocity.x = move_toward(velocity.x, direction.x * MOVE_SPEED, MOVE_ACCEL * delta)
+        velocity.z = move_toward(velocity.z, direction.z * MOVE_SPEED, MOVE_ACCEL * delta)
+        rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), 1.0 - exp(-delta * 9.0))
+        _play_locomotion_animation()
+    else:
+        _stop_horizontal_motion(delta)
+        if attack_timer <= 0.0:
+            _play_animation("idle")
+
+    _apply_gravity(delta)
+    move_and_slide()
+
 func _formation_position() -> Vector3:
     var side := -1.0 if formation_slot == 0 else 1.0
     return leader.global_position + leader.global_basis.x * side * 2.0 + leader.global_basis.z * 2.5
@@ -163,6 +228,8 @@ func _apply_gravity(delta: float) -> void:
 func take_damage(amount: float) -> void:
     health = maxf(0.0, health - amount)
     if health <= 0.0:
+        if hold_marker != null:
+            hold_marker.queue_free()
         if game_manager != null:
             game_manager.register_companion_killed(self)
         queue_free()
