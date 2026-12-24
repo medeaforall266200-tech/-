@@ -59,6 +59,15 @@ func _process(delta: float) -> void:
             if hud != null:
                 hud.show_message("كاسر الختم يحرس بوابة سِخت! اكسر درعه ثم اضربه.", 3.5)
 
+func _input(event: InputEvent) -> void:
+    if not game_started or get_tree().paused or quest_complete:
+        return
+    if event.is_action_pressed("target_cycle") and not event.is_echo():
+        var key_event := event as InputEventKey
+        if player != null:
+            player.cycle_target(-1 if key_event != null and key_event.shift_pressed else 1)
+        get_viewport().set_input_as_handled()
+
 func _unhandled_input(event: InputEvent) -> void:
     if game_started and event.is_action_pressed("move_click") and not event.is_echo():
         var mouse_event := event as InputEventMouseButton
@@ -94,6 +103,7 @@ func _setup_input() -> void:
     _bind_key("leap", KEY_SPACE)
     _bind_key("interact", KEY_F)
     _bind_key("squad_order", KEY_T)
+    _bind_key("target_cycle", KEY_TAB)
     _bind_key("stance_toggle", KEY_V)
     _bind_mouse_button("move_click", MOUSE_BUTTON_RIGHT)
     if not InputMap.has_action("attack"):
