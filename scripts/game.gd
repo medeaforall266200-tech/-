@@ -6,6 +6,7 @@ const ALLY_SCRIPT = preload("res://scripts/ally_guardian.gd")
 const HUD_SCRIPT = preload("res://scripts/hud.gd")
 const ATMOSPHERE_SCRIPT = preload("res://scripts/ashgate_atmosphere.gd")
 const COMBAT_PRESENTATION_SCRIPT = preload("res://scripts/combat_presentation.gd")
+const SHARD_PICKUP_SCRIPT = preload("res://scripts/ash_shard_pickup.gd")
 const SQUAD_ORDER_LABELS := ["اتبعني", "اثبت هنا", "اهجم"]
 const WORLD_SIZE := 180.0
 const TERRAIN_RES := 112
@@ -25,6 +26,9 @@ var quest_complete := false
 var boss_intro_shown := false
 var rng := RandomNumberGenerator.new()
 var squad_order_cooldown := 0.0
+var ash_shard_count := 0
+var ash_shard_pickups: Array[Node3D] = []
+var ash_shard_sequence := 0
 
 func _ready() -> void:
     rng.seed = 4182026
@@ -491,12 +495,36 @@ func cycle_squad_order() -> void:
 func get_squad_order_label() -> String:
     return SQUAD_ORDER_LABELS[squad_order]
 
+func spawn_ash_shard_drop(world_position: Vector3, amount: int = 1) -> Node3D:
+    if amount <= 0:
+        return null
+    var pickup := Node3D.new()
+    pickup.set_script(SHARD_PICKUP_SCRIPT)
+    ash_shard_sequence += 1
+    pickup.name = "AshShardPickup_%03d" % ash_shard_sequence
+    var ground_y := ground_height_at(world_position.x, world_position.z)
+    var spawn_position := Vector3(world_position.x, maxf(world_position.y, ground_y) + 0.12, world_position.z)
+    pickup.call("configure", self, amount, spawn_position)
+    add_child(pickup)
+    ash_shard_pickups.append(pickup)
+    return pickup
+
+func collect_ash_shard(pickup: Node3D) -> void:
+    if pickup == null or not is_instance_valid(pickup) or not ash_shard_pickups.has(pickup):
+        return
+    var amount := maxi(0, int(pickup.get("amount")))
+    ash_shard_pickups.erase(pickup)
+    ash_shard_count += amount
+    if hud != null:
+        hud.show_message("جمعت شظايا الرماد: +%d  •  المجموع %d" % [amount, ash_shard_count], 1.5)
+
 func register_companion_killed(companion: CharacterBody3D) -> void:
     companions.erase(companion)
     if hud != null:
         hud.show_message("سقط أحد حراس سِخت؛ غيّر أمرك واضبط موقعك.", 2.5)
 
 func register_enemy_killed(enemy: Node3D, is_boss: bool) -> void:
+    spawn_ash_shard_drop(enemy.global_position, 5 if is_boss else 1)
     enemies.erase(enemy)
     if is_boss:
         boss_defeated = true
