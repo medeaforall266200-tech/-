@@ -23,6 +23,10 @@ var pause_overlay: Control
 var victory_overlay: Control
 var health_bar: ProgressBar
 var health_text: Label
+var target_panel: PanelContainer
+var target_name_label: Label
+var target_health_bar: ProgressBar
+var target_health_text: Label
 var squad_status_label: Label
 var objective_label: Label
 var objective_progress: Label
@@ -63,6 +67,7 @@ func _process(delta: float) -> void:
     if game_manager.player != null:
         health_bar.value = game_manager.player.health
         health_text.text = "%d / %d" % [int(game_manager.player.health), int(game_manager.player.max_health)]
+        set_target_enemy(game_manager.player.selected_enemy)
     if squad_status_label != null:
         squad_status_label.text = "حرس سِخت: %d  •  الأمر: %s" % [game_manager.companions.size(), game_manager.get_squad_order_label()]
     if objective_label != null:
@@ -96,6 +101,21 @@ func _process(delta: float) -> void:
                     boss_armor_bar.modulate = Color.WHITE
                     boss_armor_label.text = "درع كاسر الختم  •  %d%%" % int(enemy.armor_gauge)
                 break
+
+func set_target_enemy(target: Node3D) -> void:
+    if target_panel == null:
+        return
+    if target == null or not is_instance_valid(target) or target.is_queued_for_deletion():
+        target_panel.visible = false
+        return
+    var is_boss := bool(target.get("is_boss"))
+    target_name_label.text = "كاسر الختم" if is_boss else "حارس الرماد"
+    var maximum_health := maxf(float(target.get("max_health")), 1.0)
+    var current_health := clampf(float(target.get("health")), 0.0, maximum_health)
+    target_health_bar.max_value = maximum_health
+    target_health_bar.value = current_health
+    target_health_text.text = "%d / %d" % [int(current_health), int(maximum_health)]
+    target_panel.visible = true
 
 func _build_title_screen() -> void:
     title_overlay = Control.new()
@@ -186,6 +206,29 @@ func _build_hud() -> void:
     health_column.add_child(health_text)
     squad_status_label = _make_label("حرس سِخت: 2  •  الأمر: اتبعني", 16, TEXT_MUTED, false)
     health_column.add_child(squad_status_label)
+
+    target_panel = PanelContainer.new()
+    target_panel.name = "SelectedTargetPanel"
+    target_panel.position = Vector2(26.0, 174.0)
+    target_panel.size = Vector2(340.0, 88.0)
+    target_panel.visible = false
+    target_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.075, 0.045, 0.075, 0.93), Color("#a64d61"), 10))
+    hud_overlay.add_child(target_panel)
+    var target_column := VBoxContainer.new()
+    target_column.add_theme_constant_override("separation", 2)
+    target_panel.add_child(target_column)
+    target_name_label = _make_label("حارس الرماد", 18, Color("#f0b6a8"), true)
+    target_column.add_child(target_name_label)
+    target_health_bar = ProgressBar.new()
+    target_health_bar.custom_minimum_size = Vector2(290, 17)
+    target_health_bar.max_value = 118.0
+    target_health_bar.value = 118.0
+    target_health_bar.show_percentage = false
+    target_health_bar.add_theme_stylebox_override("background", _panel_style(Color(0.14, 0.09, 0.1, 1.0), Color(0.28, 0.15, 0.18, 1.0), 4))
+    target_health_bar.add_theme_stylebox_override("fill", _panel_style(Color("#9d3554"), Color("#da6876"), 4))
+    target_column.add_child(target_health_bar)
+    target_health_text = _make_label("118 / 118", 14, TEXT_MAIN, false)
+    target_column.add_child(target_health_text)
 
     var quest := PanelContainer.new()
     quest.position = Vector2(1174.0, 24.0)

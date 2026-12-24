@@ -3,6 +3,7 @@ extends CharacterBody3D
 # Kain's combat states stay independent of imported animation names so a custom GLB can be added later.
 enum CombatState { IDLE, MOVE, LEAP, ATTACK, PARRY, DASH, ULTIMATE, STAGGER }
 const DIRECTION_INDICATOR_SCRIPT = preload("res://scripts/player_direction_indicator.gd")
+const TARGET_MARKER_SCRIPT = preload("res://scripts/combat_target_marker.gd")
 
 const CAPSULE_HEIGHT := 1.8
 const MOVE_SPEED := 7.2
@@ -39,6 +40,8 @@ var click_move_target := Vector3.ZERO
 var click_move_active := false
 var click_move_marker: Node3D
 var click_move_marker_clock := 0.0
+var selected_enemy: Node3D
+var target_marker: Node3D
 
 func configure(manager: Node) -> void:
     game_manager = manager
@@ -54,6 +57,7 @@ func _ready() -> void:
     _load_character_model()
     _build_direction_indicator()
     _build_click_move_marker()
+    _build_target_marker()
     _play_animation("idle")
 
 func _build_direction_indicator() -> void:
@@ -87,6 +91,64 @@ func _build_click_move_marker() -> void:
     ring_instance.material_override = material
     click_move_marker.add_child(ring_instance)
     world_root.add_child(click_move_marker)
+
+func _build_target_marker() -> void:
+    var world_root := game_manager as Node3D
+    if world_root == null:
+        return
+    target_marker = TARGET_MARKER_SCRIPT.new() as Node3D
+    if target_marker == null:
+        return
+    target_marker.name = "SelectedEnemyTargetMarker"
+    target_marker.call("configure", game_manager)
+    world_root.add_child(target_marker)
+
+func request_target_selection(screen_position: Vector2) -> bool:
+    if game_manager == null or not is_inside_tree():
+        return false
+    var camera := game_manager.get("camera") as Camera3D
+    if camera == null:
+        return false
+    var ray_origin := camera.project_ray_origin(screen_position)
+    var ray_end := ray_origin + camera.project_ray_normal(screen_position) * CLICK_MOVE_RAY_DISTANCE
+    var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_end)
+    query.exclude = _target_selection_excluded_rids()
+    query.collide_with_areas = false
+    var hit := get_world_3d().direct_space_state.intersect_ray(query)
+    if not hit.is_empty():
+        var candidate := hit.get("collider") as Node3D
+        var enemies: Array = game_manager.get("enemies")
+        if candidate != null and enemies.has(candidate):
+            return set_selected_enemy(candidate)
+    set_selected_enemy(null)
+    return false
+
+func _target_selection_excluded_rids() -> Array[RID]:
+    var excluded: Array[RID] = [get_rid()]
+    var actors: Array = game_manager.get("companions")
+    for actor in actors:
+        if is_instance_valid(actor) and actor is CollisionObject3D:
+            excluded.append((actor as CollisionObject3D).get_rid())
+    return excluded
+
+func set_selected_enemy(target: Node3D) -> bool:
+    if target != null:
+        if not is_instance_valid(target) or target.is_queued_for_deletion():
+            return false
+        var enemies: Array = game_manager.get("enemies")
+        if not enemies.has(target):
+            return false
+    if selected_enemy == target:
+        return target != null
+    selected_enemy = target
+    if target_marker != null:
+        target_marker.call("set_target", target)
+    if game_manager != null and game_manager.get("hud") != null:
+        game_manager.get("hud").set_target_enemy(target)
+    return true
+
+func clear_selected_enemy() -> void:
+    set_selected_enemy(null)
 
 func request_click_move(screen_position: Vector2) -> bool:
     if game_manager == null or not is_inside_tree():
@@ -192,6 +254,8 @@ func _physics_process(delta: float) -> void:
     action_animation_time = maxf(0.0, action_animation_time - delta)
     parry_time = maxf(0.0, parry_time - delta)
     stagger_time = maxf(0.0, stagger_time - delta)
+    if selected_enemy != null and (not is_instance_valid(selected_enemy) or selected_enemy.is_queued_for_deletion()):
+        set_selected_enemy(null)
 
     if game_manager == null or not game_manager.game_started:
         _apply_gravity(delta)
@@ -297,6 +361,9 @@ func _update_locomotion_state(input_direction: Vector3) -> void:
         combat_state = CombatState.IDLE
         _play_animation("idle")
 
+func request_basic_attack() -> void:
+    _basic_attack()
+
 func _basic_attack() -> void:
     if attack_cooldown > 0.0:
         return
@@ -304,18 +371,33 @@ func _basic_attack() -> void:
     action_animation_time = 0.32
     combat_state = CombatState.ATTACK
     _play_animation("slash")
+    var target: Node3D
+    var selected_target_is_far := false
+    if selected_enemy != null and is_instance_valid(selected_enemy) and not selected_enemy.is_queued_for_deletion():
+        if global_position.distance_to(selected_enemy.global_position) <= 4.4:
+            target = selected_enemy
+            var toward_target := target.global_position - global_position
+            toward_target.y = 0.0
+            if toward_target.length() > 0.001:
+                rotation.y = atan2(toward_target.x, toward_target.z)
+        else:
+            selected_target_is_far = true
+    else:
+        if selected_enemy != null:
+            set_selected_enemy(null)
+        target = game_manager.get_nearest_enemy(4.4)
     if game_manager.combat_presentation != null:
         var facing := -global_transform.basis.z.normalized()
         game_manager.combat_presentation.spawn_slash(global_position + facing * 0.72 + Vector3(0.0, 1.0, 0.0), rotation.y)
         game_manager.combat_presentation.play_sound("swing", global_position, -3.0)
-    var target: Node3D = game_manager.get_nearest_enemy(4.4)
     if target != null:
         _damage_target(target, 30.0, 0.0)
         game_manager.spawn_hit_effect(target.global_position + Vector3(0.0, 1.0, 0.0), Color("#d68a53"))
         if game_manager.combat_presentation != null:
             game_manager.combat_presentation.play_sound("impact", target.global_position, -6.0)
     elif game_manager.hud != null:
-        game_manager.hud.show_message("مفيش عدو قريب من مدى الضربة.", 1.2)
+        var message := "الهدف المحدد خارج مدى الضربة." if selected_target_is_far else "مفيش عدو قريب من مدى الضربة."
+        game_manager.hud.show_message(message, 1.2)
 
 func _crescent_cleave() -> void:
     if q_cooldown > 0.0:
