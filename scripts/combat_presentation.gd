@@ -106,6 +106,39 @@ func make_telegraph_sprite() -> AnimatedSprite3D:
     sprite.modulate = Color("#ffd080")
     return sprite
 
+func make_ground_warning_ring(node_name: String, radius: float, tint: Color, emission_tint: Color) -> MeshInstance3D:
+    var ring := MeshInstance3D.new()
+    ring.name = node_name
+    var warning_mesh := TorusMesh.new()
+    warning_mesh.inner_radius = maxf(0.05, radius - 0.13)
+    warning_mesh.outer_radius = maxf(0.2, radius)
+    warning_mesh.rings = 48
+    warning_mesh.ring_segments = 8
+    ring.mesh = warning_mesh
+    ring.visible = false
+    ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    var warning_material := StandardMaterial3D.new()
+    warning_material.albedo_color = Color(tint.r, tint.g, tint.b, 0.92)
+    warning_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    warning_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    warning_material.emission_enabled = true
+    warning_material.emission = emission_tint
+    warning_material.emission_energy_multiplier = 0.65
+    ring.material_override = warning_material
+    return ring
+
+func set_ground_warning_ring(ring: MeshInstance3D, radius: float, tint: Color, emission_tint: Color) -> void:
+    if ring == null or not is_instance_valid(ring):
+        return
+    var warning_mesh := ring.mesh as TorusMesh
+    if warning_mesh != null:
+        warning_mesh.inner_radius = maxf(0.05, radius - 0.13)
+        warning_mesh.outer_radius = maxf(0.2, radius)
+    var warning_material := ring.material_override as StandardMaterial3D
+    if warning_material != null:
+        warning_material.albedo_color = Color(tint.r, tint.g, tint.b, 0.92)
+        warning_material.emission = emission_tint
+
 func spawn_dash_afterimage(source_visual_root: Node3D, trail_direction: Vector3) -> Node3D:
     if source_visual_root == null or not is_instance_valid(source_visual_root):
         return null
