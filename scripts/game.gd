@@ -8,10 +8,12 @@ const ATMOSPHERE_SCRIPT = preload("res://scripts/ashgate_atmosphere.gd")
 const COMBAT_PRESENTATION_SCRIPT = preload("res://scripts/combat_presentation.gd")
 const SHARD_PICKUP_SCRIPT = preload("res://scripts/ash_shard_pickup.gd")
 const SQUAD_ORDER_LABELS := ["اتبعني", "اثبت هنا", "اهجم"]
+const SQUAD_SIZE := 2
 const ASH_SHRINE_POSITION := Vector2(-6.0, 27.0)
 const ASH_SHRINE_RANGE := 3.2
 const ASH_SHRINE_COST := 3
 const ASH_SHRINE_HEAL := 35.0
+const ASH_SHRINE_REVIVE_COST := 2
 const WORLD_SIZE := 180.0
 const TERRAIN_RES := 112
 
@@ -20,6 +22,7 @@ var camera: Camera3D
 var hud: CanvasLayer
 var enemies: Array[Node3D] = []
 var companions: Array[CharacterBody3D] = []
+var fallen_companion_slots: Array[int] = []
 var combat_presentation: Node3D
 var squad_order := 0
 var crystal_marker: Node3D
@@ -110,6 +113,7 @@ func _setup_input() -> void:
     _bind_key("ability_r", KEY_R)
     _bind_key("leap", KEY_SPACE)
     _bind_key("interact", KEY_F)
+    _bind_key("revive_guardian", KEY_G)
     _bind_key("squad_order", KEY_T)
     _bind_key("target_cycle", KEY_TAB)
     _bind_key("stance_toggle", KEY_V)
@@ -415,7 +419,7 @@ func _spawn_enemies() -> void:
     _create_enemy(Vector3(0.0, 0.0, -36.0), true, 99)
 
 func _spawn_squad() -> void:
-    for slot in range(2):
+    for slot in range(SQUAD_SIZE):
         var companion := CharacterBody3D.new()
         companion.name = "AshgateSentinel_%02d" % (slot + 1)
         companion.set_script(ALLY_SCRIPT)
@@ -494,6 +498,10 @@ func is_player_near_ash_shrine() -> bool:
 func get_ash_shrine_hint() -> String:
     if not is_player_near_ash_shrine():
         return ""
+    if not fallen_companion_slots.is_empty():
+        var heal_hint := "F: صحتك كاملة" if player.health >= player.max_health else "F: شفاء حتى 35 (3 شظايا)" if ash_shard_count >= ASH_SHRINE_COST else "F: تحتاج %d شظايا للشفاء" % (ASH_SHRINE_COST - ash_shard_count)
+        var revive_hint := "G: إحياء حارس (2 شظايا؛ %d ساقط)" % fallen_companion_slots.size() if ash_shard_count >= ASH_SHRINE_REVIVE_COST else "G: يلزم 2 شظايا للإحياء (%d ساقط)" % fallen_companion_slots.size()
+        return "%s\n%s" % [heal_hint, revive_hint]
     if player.health >= player.max_health:
         return "مزار الرماد: صحتك كاملة"
     if ash_shard_count < ASH_SHRINE_COST:
@@ -527,6 +535,36 @@ func _use_ash_shrine() -> void:
     if hud != null:
         hud.show_message("استبدلت 3 شظايا واستعدت %d صحة." % int(restored_health), 1.8)
 
+func revive_guardian_at_shrine() -> void:
+    if not game_started or player == null or not is_instance_valid(player):
+        return
+    if not is_player_near_ash_shrine():
+        if is_player_in_camp() and hud != null:
+            hud.show_message("اقترب من مزار الرماد لإحياء الحارس.", 1.8)
+        return
+    if fallen_companion_slots.is_empty():
+        if hud != null:
+            hud.show_message("لا يوجد حارس ساقط لإعادته.", 1.5)
+        return
+    if ash_shard_count < ASH_SHRINE_REVIVE_COST:
+        if hud != null:
+            hud.show_message("تحتاج شظيتين لإحياء حارس. معك %d." % ash_shard_count, 1.8)
+        return
+
+    var slot: int = int(fallen_companion_slots.pop_front())
+    ash_shard_count -= ASH_SHRINE_REVIVE_COST
+    var companion := CharacterBody3D.new()
+    companion.name = "AshgateSentinel_%02d" % (slot + 1)
+    companion.set_script(ALLY_SCRIPT)
+    companion.configure(self, player, slot)
+    var spawn_x := player.global_position.x + (-2.1 if slot == 0 else 2.1)
+    var spawn_z := player.global_position.z + 2.7
+    companion.position = Vector3(spawn_x, ground_height_at(spawn_x, spawn_z) + 0.1, spawn_z)
+    add_child(companion)
+    companions.append(companion)
+    if hud != null:
+        hud.show_message("عاد حارس سِخت إلى القتال؛ أنفقت شظيتين. (%d ساقط)" % fallen_companion_slots.size(), 2.0)
+
 func cycle_squad_order() -> void:
     if squad_order_cooldown > 0.0:
         return
@@ -540,6 +578,9 @@ func cycle_squad_order() -> void:
 
 func get_squad_order_label() -> String:
     return SQUAD_ORDER_LABELS[squad_order]
+
+func get_fallen_companion_count() -> int:
+    return fallen_companion_slots.size()
 
 func spawn_ash_shard_drop(world_position: Vector3, amount: int = 1) -> Node3D:
     if amount <= 0:
@@ -565,6 +606,11 @@ func collect_ash_shard(pickup: Node3D) -> void:
         hud.show_message("جمعت شظايا الرماد: +%d  •  المجموع %d" % [amount, ash_shard_count], 1.5)
 
 func register_companion_killed(companion: CharacterBody3D) -> void:
+    if companion != null:
+        var slot := int(companion.get("formation_slot"))
+        if slot >= 0 and slot < SQUAD_SIZE and not fallen_companion_slots.has(slot):
+            fallen_companion_slots.append(slot)
+            fallen_companion_slots.sort()
     companions.erase(companion)
     if hud != null:
         hud.show_message("سقط أحد حراس سِخت؛ غيّر أمرك واضبط موقعك.", 2.5)

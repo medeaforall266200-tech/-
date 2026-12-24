@@ -1,0 +1,128 @@
+extends SceneTree
+
+const MAIN_SCENE := preload("res://scenes/main.tscn")
+
+var failures: Array[String] = []
+
+func _initialize() -> void:
+    call_deferred("_run")
+
+func _run() -> void:
+    var game := MAIN_SCENE.instantiate() as Node3D
+    if game == null:
+        _fail("Main scene did not instantiate as Node3D")
+        _finish()
+        return
+    root.add_child(game)
+    await process_frame
+    await physics_frame
+
+    var player := game.get("player") as CharacterBody3D
+    var hud := game.get("hud") as CanvasLayer
+    var original_companions: Array = game.get("companions").duplicate()
+    if player == null or hud == null or original_companions.size() != 2:
+        _fail("Gameplay scene must provide Kain, HUD, and two guardians")
+        game.queue_free()
+        await process_frame
+        _finish()
+        return
+
+    player.set_physics_process(false)
+    game.set_process(false)
+    for enemy_value in game.get("enemies"):
+        var enemy := enemy_value as CharacterBody3D
+        if enemy != null:
+            enemy.set_physics_process(false)
+    var fallen_slots: Array[int] = []
+    for companion_value in original_companions:
+        var companion := companion_value as CharacterBody3D
+        if companion != null:
+            companion.set_physics_process(false)
+            fallen_slots.append(int(companion.get("formation_slot")))
+    fallen_slots.sort()
+
+    game.call("start_game")
+    player.global_position = _shrine_position(game)
+    player.health = 60.0
+    game.set("ash_shard_count", 1)
+    for companion_value in original_companions:
+        var companion := companion_value as CharacterBody3D
+        if companion != null:
+            companion.call("take_damage", 500.0)
+    await process_frame
+
+    _expect(InputMap.has_action("revive_guardian"), "The G revival action should be registered in the input map")
+    _expect(int(game.call("get_fallen_companion_count")) == 2, "Both defeated formation slots should be recorded for recovery")
+    _expect(game.get("companions").is_empty(), "Defeated guardians should leave the live companion list")
+    var hint := str(game.call("get_ash_shrine_hint"))
+    _expect(hint.contains("F:") and hint.contains("G:") and hint.contains("2"), "The shrine prompt should show separate heal and revive actions with costs")
+
+    game.call("revive_guardian_at_shrine")
+    _expect(int(game.get("ash_shard_count")) == 1 and game.get("companions").is_empty(), "Insufficient shards must not spend or revive")
+
+    game.set("ash_shard_count", 4)
+    player.global_position = Vector3(0.0, float(game.call("ground_height_at", 0.0, 27.0)) + 0.1, 27.0)
+    game.call("revive_guardian_at_shrine")
+    _expect(int(game.get("ash_shard_count")) == 4 and int(game.call("get_fallen_companion_count")) == 2, "Revival must not work outside shrine range")
+
+    player.global_position = _shrine_position(game)
+    game.call("revive_guardian_at_shrine")
+    await process_frame
+    var companions_after_first: Array = game.get("companions")
+    _expect(int(game.get("ash_shard_count")) == 2, "Reviving one guardian should cost exactly two shards")
+    _expect(companions_after_first.size() == 1 and int(game.call("get_fallen_companion_count")) == 1, "One revival should restore exactly one guardian and leave one slot fallen")
+    if companions_after_first.size() == 1:
+        var first_revived := companions_after_first[0] as CharacterBody3D
+        first_revived.set_physics_process(false)
+        _expect(int(first_revived.get("formation_slot")) == fallen_slots[0], "The first revival should restore the lowest fallen formation slot")
+        _expect(is_equal_approx(float(first_revived.get("health")), 155.0), "A revived guardian should return at full guardian health")
+
+    game.call("revive_guardian_at_shrine")
+    await process_frame
+    var companions_after_second: Array = game.get("companions")
+    _expect(int(game.get("ash_shard_count")) == 0, "Reviving both guardians should spend four shards total")
+    _expect(companions_after_second.size() == 2 and int(game.call("get_fallen_companion_count")) == 0, "Both original formation slots should be restored")
+    _expect(is_equal_approx(player.health, 60.0), "Guardian revival must not heal or damage Kain")
+    if companions_after_second.size() == 2:
+        for companion_value in companions_after_second:
+            var companion := companion_value as CharacterBody3D
+            if companion != null:
+                companion.set_physics_process(false)
+        _expect(int((companions_after_second[0] as CharacterBody3D).get("formation_slot")) != int((companions_after_second[1] as CharacterBody3D).get("formation_slot")), "Restored companions must retain distinct formation slots")
+
+    hud.call("_process", 0.0)
+    var squad_label := hud.get("squad_status_label") as Label
+    _expect(squad_label != null and squad_label.text.contains("2 حي") and squad_label.text.contains("0 ساقط"), "The HUD should show two living guardians and no fallen slots after recovery")
+    game.call("revive_guardian_at_shrine")
+    _expect(int(game.get("ash_shard_count")) == 0, "Pressing G with no fallen guardian should not spend shards")
+
+    for audio_value in game.find_children("*", "AudioStreamPlayer3D", true, false):
+        var audio_player := audio_value as AudioStreamPlayer3D
+        if audio_player != null:
+            audio_player.stop()
+            audio_player.queue_free()
+    for frame_index in range(90):
+        await process_frame
+    game.queue_free()
+    await process_frame
+    _finish()
+
+func _shrine_position(game: Node3D) -> Vector3:
+    return Vector3(-6.0, float(game.call("ground_height_at", -6.0, 27.0)) + 0.1, 27.0)
+
+func _expect(condition: bool, message: String) -> void:
+    if not condition:
+        _fail(message)
+
+func _fail(message: String) -> void:
+    failures.append(message)
+
+func _finish() -> void:
+    if failures.is_empty():
+        print("GUARDIAN_SHRINE_REVIVAL_TESTS=PASS")
+        quit(0)
+        return
+    for failure in failures:
+        push_error(failure)
+    print("GUARDIAN_SHRINE_REVIVAL_TESTS=FAIL count=%d" % failures.size())
+    quit(1)

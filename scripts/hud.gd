@@ -71,7 +71,7 @@ func _process(delta: float) -> void:
         health_text.text = "%d / %d" % [int(game_manager.player.health), int(game_manager.player.max_health)]
         set_target_enemy(game_manager.player.selected_enemy)
     if squad_status_label != null:
-        squad_status_label.text = "حرس سِخت: %d  •  الأمر: %s" % [game_manager.companions.size(), game_manager.get_squad_order_label()]
+        squad_status_label.text = "حرس سِخت: %d حي • %d ساقط • الأمر: %s" % [game_manager.companions.size(), game_manager.get_fallen_companion_count(), game_manager.get_squad_order_label()]
     if objective_label != null:
         if game_manager.quest_complete:
             objective_label.text = "اكتمل فصل المقدمة"
@@ -175,7 +175,7 @@ func _build_title_screen() -> void:
     story.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     column.add_child(story)
 
-    var controls := _make_label("الأسهم / زر الفأرة الأيمن: حركة  •  الأيسر: هجوم\nTab الهدف التالي  •  Shift+Tab الهدف السابق\nSpace  قفزة  •  Q  الهلال  •  W  صدّ  •  E  اندفاع\nR  العاصفة  •  T  الحرس: اتبع/اثبت/اهجم  •  V  وضع القتال بالمخيم", 18, TEXT_MUTED, false)
+    var controls := _make_label("الأسهم / زر الفأرة الأيمن: حركة  •  الأيسر: هجوم\nTab الهدف التالي  •  Shift+Tab الهدف السابق\nSpace  قفزة  •  Q  الهلال  •  W  صدّ  •  E  اندفاع\nR  العاصفة  •  T  الحرس: اتبع/اثبت/اهجم  •  V  وضع القتال بالمخيم\nF  تفاعل عند المزار أو البوابة  •  G  إحياء حارس عند المزار", 18, TEXT_MUTED, false)
     controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     column.add_child(controls)
@@ -260,6 +260,7 @@ func _build_hud() -> void:
     objective_progress.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     quest_column.add_child(objective_progress)
     shrine_hint_label = _make_label("", 15, GOLD, true)
+    shrine_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     shrine_hint_label.visible = false
     quest_column.add_child(shrine_hint_label)
 
@@ -334,7 +335,7 @@ func _build_hud() -> void:
     keybind_toggle.add_theme_stylebox_override("hover", _panel_style(Color(0.14, 0.15, 0.17, 0.55), Color(0.0, 0.0, 0.0, 0.0), 6))
     keybind_toggle.pressed.connect(_toggle_keybind_strip)
     keybind_panel.add_child(keybind_toggle)
-    keybind_content = _make_label("الأسهم / الأيمن: حركة • الأيسر: هجوم\nTab: الهدف التالي • Shift+Tab: السابق\nSpace: قفزة • Q: الهلال • W: صدّ • E: اندفاع\nR: العاصفة • T: الحرس (اتبع/اثبت/اهجم)\nV: الوضع • F: تفاعل • Esc: إيقاف", 13, TEXT_MUTED, false)
+    keybind_content = _make_label("الأسهم / الأيمن: حركة • الأيسر: هجوم\nTab: الهدف التالي • Shift+Tab: السابق\nSpace: قفزة • Q: الهلال • W: صدّ • E: اندفاع\nR: العاصفة • T: الحرس (اتبع/اثبت/اهجم)\nV: الوضع • F: تفاعل • G: إحياء عند المزار • Esc: إيقاف", 13, TEXT_MUTED, false)
     keybind_content.position = Vector2(16.0, 43.0)
     keybind_content.size = Vector2(388.0, 72.0)
     keybind_content.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
