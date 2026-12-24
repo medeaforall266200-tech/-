@@ -367,6 +367,8 @@ func _physics_process(delta: float) -> void:
         _toggle_stance()
     elif Input.is_action_just_pressed("interact"):
         game_manager.handle_interaction()
+    elif Input.is_action_just_pressed("revive_guardian"):
+        game_manager.revive_guardian_at_shrine()
 
 func _move_normally(input_direction: Vector3, delta: float, speed_scale: float = 1.0) -> void:
     var target_speed := MOVE_SPEED * speed_scale
