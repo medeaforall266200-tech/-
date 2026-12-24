@@ -66,6 +66,13 @@ func _unhandled_input(event: InputEvent) -> void:
             player.request_click_move(mouse_event.position)
         get_viewport().set_input_as_handled()
         return
+    if game_started and event.is_action_pressed("attack") and not event.is_echo():
+        var mouse_event := event as InputEventMouseButton
+        if mouse_event != null and player != null:
+            player.request_target_selection(mouse_event.position)
+            player.request_basic_attack()
+        get_viewport().set_input_as_handled()
+        return
     if event.is_action_pressed("squad_order") and not event.is_echo() and game_started:
         cycle_squad_order()
         get_viewport().set_input_as_handled()
