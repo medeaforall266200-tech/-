@@ -527,7 +527,7 @@ func is_player_near_ash_shrine() -> bool:
 func get_ash_shrine_hint() -> String:
     if not is_player_near_ash_shrine():
         return ""
-    var save_hint := "H: حفظ التقدم محلياً"
+    var save_hint := "H: حفظ يدوي • نجاح F/G يحفظ تلقائياً"
     if not fallen_companion_slots.is_empty():
         var heal_hint := "F: صحتك كاملة" if player.health >= player.max_health else "F: شفاء حتى 35 (3 شظايا)" if ash_shard_count >= ASH_SHRINE_COST else "F: تحتاج %d شظايا للشفاء" % (ASH_SHRINE_COST - ash_shard_count)
         var revive_hint := "G: إحياء حارس (2 شظايا؛ %d ساقط)" % fallen_companion_slots.size() if ash_shard_count >= ASH_SHRINE_REVIVE_COST else "G: يلزم 2 شظايا للإحياء (%d ساقط)" % fallen_companion_slots.size()
@@ -574,8 +574,14 @@ func _use_ash_shrine() -> void:
     var restored_health := minf(ASH_SHRINE_HEAL, player.max_health - player.health)
     ash_shard_count -= ASH_SHRINE_COST
     player.health += restored_health
-    if hud != null:
-        hud.show_message("استبدلت 3 شظايا واستعدت %d صحة." % int(restored_health), 1.8)
+    _report_shrine_transaction("استبدلت 3 شظايا واستعدت %d صحة." % int(restored_health))
+
+func _report_shrine_transaction(success_message: String) -> void:
+    var saved := _write_checkpoint()
+    if hud == null:
+        return
+    var save_message := "حُفظ التقدم تلقائياً." if saved else "تعذر الحفظ؛ اضغط H لإعادة المحاولة."
+    hud.show_message("%s %s" % [success_message, save_message], 2.5)
 
 func revive_guardian_at_shrine() -> void:
     if not game_started or player == null or not is_instance_valid(player):
@@ -604,8 +610,7 @@ func revive_guardian_at_shrine() -> void:
     companion.position = Vector3(spawn_x, ground_height_at(spawn_x, spawn_z) + 0.1, spawn_z)
     add_child(companion)
     companions.append(companion)
-    if hud != null:
-        hud.show_message("عاد حارس سِخت إلى القتال؛ أنفقت شظيتين. (%d ساقط)" % fallen_companion_slots.size(), 2.0)
+    _report_shrine_transaction("عاد حارس سِخت إلى القتال؛ أنفقت شظيتين. (%d ساقط)" % fallen_companion_slots.size())
 
 func cycle_squad_order() -> void:
     if squad_order_cooldown > 0.0:

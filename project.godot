@@ -4,8 +4,8 @@ config_version=5
 
 [application]
 config/name="SHATTERED DUAT — شمس الرماد"
-config/description="v0.6.4 — offline slice with guardian focus-fire commands"
-config/version="0.6.4"
+config/description="v0.6.5 — offline slice with automatic ash shrine transaction saves"
+config/version="0.6.5"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 

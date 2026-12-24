@@ -1,6 +1,8 @@
 extends SceneTree
 
 const MAIN_SCENE := preload("res://scenes/main.tscn")
+const STORE_SCRIPT := preload("res://scripts/checkpoint_store.gd")
+const TEST_SAVE_PATH := "user://shattered_duat_guardian_revival_test.json"
 
 var failures: Array[String] = []
 
@@ -8,6 +10,7 @@ func _initialize() -> void:
     call_deferred("_run")
 
 func _run() -> void:
+    _cleanup_test_files()
     var game := MAIN_SCENE.instantiate() as Node3D
     if game == null:
         _fail("Main scene did not instantiate as Node3D")
@@ -41,6 +44,7 @@ func _run() -> void:
             fallen_slots.append(int(companion.get("formation_slot")))
     fallen_slots.sort()
 
+    game.set("checkpoint_store", STORE_SCRIPT.new(TEST_SAVE_PATH))
     game.call("start_game")
     player.global_position = _shrine_position(game)
     player.health = 60.0
@@ -64,6 +68,7 @@ func _run() -> void:
     player.global_position = Vector3(0.0, float(game.call("ground_height_at", 0.0, 27.0)) + 0.1, 27.0)
     game.call("revive_guardian_at_shrine")
     _expect(int(game.get("ash_shard_count")) == 4 and int(game.call("get_fallen_companion_count")) == 2, "Revival must not work outside shrine range")
+    _expect(not FileAccess.file_exists(TEST_SAVE_PATH), "Rejected revival attempts must not create an automatic checkpoint")
 
     player.global_position = _shrine_position(game)
     game.call("revive_guardian_at_shrine")
@@ -71,6 +76,10 @@ func _run() -> void:
     var companions_after_first: Array = game.get("companions")
     _expect(int(game.get("ash_shard_count")) == 2, "Reviving one guardian should cost exactly two shards")
     _expect(companions_after_first.size() == 1 and int(game.call("get_fallen_companion_count")) == 1, "One revival should restore exactly one guardian and leave one slot fallen")
+    var first_payload: Dictionary = STORE_SCRIPT.new(TEST_SAVE_PATH).call("load_payload")
+    var first_saved_companions: Array = first_payload.get("companions", [])
+    var first_saved_fallen: Array = first_payload.get("fallen_companion_slots", [])
+    _expect(int(first_payload.get("ash_shard_count", -1)) == 2 and first_saved_companions.size() == 1 and first_saved_fallen.size() == 1, "The first successful G revival should automatically save its shard cost and roster state")
     if companions_after_first.size() == 1:
         var first_revived := companions_after_first[0] as CharacterBody3D
         first_revived.set_physics_process(false)
@@ -82,6 +91,10 @@ func _run() -> void:
     var companions_after_second: Array = game.get("companions")
     _expect(int(game.get("ash_shard_count")) == 0, "Reviving both guardians should spend four shards total")
     _expect(companions_after_second.size() == 2 and int(game.call("get_fallen_companion_count")) == 0, "Both original formation slots should be restored")
+    var second_payload: Dictionary = STORE_SCRIPT.new(TEST_SAVE_PATH).call("load_payload")
+    var second_saved_companions: Array = second_payload.get("companions", [])
+    var second_saved_fallen: Array = second_payload.get("fallen_companion_slots", [])
+    _expect(int(second_payload.get("ash_shard_count", -1)) == 0 and second_saved_companions.size() == 2 and second_saved_fallen.is_empty(), "The second successful G revival should save the complete restored roster and remaining shards")
     _expect(is_equal_approx(player.health, 60.0), "Guardian revival must not heal or damage Kain")
     if companions_after_second.size() == 2:
         for companion_value in companions_after_second:
@@ -118,6 +131,7 @@ func _fail(message: String) -> void:
     failures.append(message)
 
 func _finish() -> void:
+    _cleanup_test_files()
     if failures.is_empty():
         print("GUARDIAN_SHRINE_REVIVAL_TESTS=PASS")
         quit(0)
@@ -126,3 +140,9 @@ func _finish() -> void:
         push_error(failure)
     print("GUARDIAN_SHRINE_REVIVAL_TESTS=FAIL count=%d" % failures.size())
     quit(1)
+
+func _cleanup_test_files() -> void:
+    for suffix in ["", ".tmp", ".bak"]:
+        var absolute_path := ProjectSettings.globalize_path(TEST_SAVE_PATH + suffix)
+        if FileAccess.file_exists(absolute_path):
+            DirAccess.remove_absolute(absolute_path)
