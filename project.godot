@@ -4,8 +4,8 @@ config_version=5
 
 [application]
 config/name="SHATTERED DUAT — شمس الرماد"
-config/description="v0.4-egypt-art — offline Egyptian action-RPG art showcase and playable development slice"
-config/version="0.4.1"
+config/description="v0.4.9 — offline Egyptian action-RPG slice with click-to-move controls"
+config/version="0.4.9"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 

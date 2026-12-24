@@ -60,6 +60,12 @@ func _process(delta: float) -> void:
                 hud.show_message("كاسر الختم يحرس بوابة سِخت! اكسر درعه ثم اضربه.", 3.5)
 
 func _unhandled_input(event: InputEvent) -> void:
+    if game_started and event.is_action_pressed("move_click") and not event.is_echo():
+        var mouse_event := event as InputEventMouseButton
+        if mouse_event != null and player != null:
+            player.request_click_move(mouse_event.position)
+        get_viewport().set_input_as_handled()
+        return
     if event.is_action_pressed("squad_order") and not event.is_echo() and game_started:
         cycle_squad_order()
         get_viewport().set_input_as_handled()
@@ -82,6 +88,7 @@ func _setup_input() -> void:
     _bind_key("interact", KEY_F)
     _bind_key("squad_order", KEY_T)
     _bind_key("stance_toggle", KEY_V)
+    _bind_mouse_button("move_click", MOUSE_BUTTON_RIGHT)
     if not InputMap.has_action("attack"):
         InputMap.add_action("attack")
         var attack_event := InputEventMouseButton.new()
@@ -94,6 +101,14 @@ func _bind_key(action_name: String, key_code: Key) -> void:
         var event := InputEventKey.new()
         event.physical_keycode = key_code
         InputMap.action_add_event(action_name, event)
+
+func _bind_mouse_button(action_name: String, button: MouseButton) -> void:
+    if InputMap.has_action(action_name):
+        return
+    InputMap.add_action(action_name)
+    var event := InputEventMouseButton.new()
+    event.button_index = button
+    InputMap.action_add_event(action_name, event)
 
 func _setup_environment() -> void:
     var atmosphere = ATMOSPHERE_SCRIPT.new()
@@ -138,6 +153,7 @@ func _build_terrain() -> void:
     terrain_body.name = "TerrainCollision"
     var terrain_shape := ConcavePolygonShape3D.new()
     terrain_shape.set_faces(terrain_mesh.get_faces())
+    terrain_shape.backface_collision = true
     var collision := CollisionShape3D.new()
     collision.shape = terrain_shape
     terrain_body.add_child(collision)

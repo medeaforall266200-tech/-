@@ -10,6 +10,8 @@ const MOVE_ACCEL := 24.0
 const GRAVITY := 20.0
 const LEAP_SPEED := 10.8
 const DASH_SPEED := 24.0
+const CLICK_MOVE_STOP_RADIUS := 0.58
+const CLICK_MOVE_RAY_DISTANCE := 260.0
 
 var game_manager: Node
 var health := 100.0
@@ -33,6 +35,10 @@ var combat_stance := "raid"
 var visual_root: Node3D
 var animation_player: AnimationPlayer
 var direction_indicator: Node3D
+var click_move_target := Vector3.ZERO
+var click_move_active := false
+var click_move_marker: Node3D
+var click_move_marker_clock := 0.0
 
 func configure(manager: Node) -> void:
     game_manager = manager
@@ -47,12 +53,89 @@ func _ready() -> void:
     add_child(collision)
     _load_character_model()
     _build_direction_indicator()
+    _build_click_move_marker()
     _play_animation("idle")
 
 func _build_direction_indicator() -> void:
     direction_indicator = DIRECTION_INDICATOR_SCRIPT.new()
     direction_indicator.name = "KainFacingVectorIndicator"
     add_child(direction_indicator)
+
+func _build_click_move_marker() -> void:
+    var world_root := game_manager as Node3D
+    if world_root == null:
+        return
+    click_move_marker = Node3D.new()
+    click_move_marker.name = "ClickMoveDestinationMarker"
+    click_move_marker.visible = false
+    var ring_instance := MeshInstance3D.new()
+    ring_instance.name = "CopperDestinationRing"
+    var ring := TorusMesh.new()
+    ring.inner_radius = 0.42
+    ring.outer_radius = 0.53
+    ring.rings = 32
+    ring.ring_segments = 8
+    ring_instance.mesh = ring
+    ring_instance.rotation.x = PI * 0.5
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(0.78, 0.48, 0.28, 0.82)
+    material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    material.emission_enabled = true
+    material.emission = Color("#f0a76a")
+    material.emission_energy_multiplier = 0.9
+    ring_instance.material_override = material
+    click_move_marker.add_child(ring_instance)
+    world_root.add_child(click_move_marker)
+
+func request_click_move(screen_position: Vector2) -> bool:
+    if game_manager == null or not is_inside_tree():
+        return false
+    var camera := game_manager.get("camera") as Camera3D
+    if camera == null:
+        return false
+    var ray_origin := camera.project_ray_origin(screen_position)
+    var ray_end := ray_origin + camera.project_ray_normal(screen_position) * CLICK_MOVE_RAY_DISTANCE
+    var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_end)
+    query.exclude = _click_move_excluded_rids()
+    query.collide_with_areas = false
+    var hit := get_world_3d().direct_space_state.intersect_ray(query)
+    if hit.is_empty():
+        return false
+    return set_click_move_destination(hit.position)
+
+func _click_move_excluded_rids() -> Array[RID]:
+    var excluded: Array[RID] = [get_rid()]
+    for collection_name in ["enemies", "companions"]:
+        var actors: Array = game_manager.get(collection_name)
+        for actor in actors:
+            if is_instance_valid(actor) and actor is CollisionObject3D:
+                excluded.append((actor as CollisionObject3D).get_rid())
+    return excluded
+
+func set_click_move_destination(destination: Vector3) -> bool:
+    if game_manager == null:
+        return false
+    var horizontal_distance := Vector2(destination.x - global_position.x, destination.z - global_position.z).length()
+    if horizontal_distance <= 0.18:
+        cancel_click_move()
+        return true
+    click_move_target = destination
+    if game_manager.has_method("ground_height_at"):
+        click_move_target.y = game_manager.ground_height_at(destination.x, destination.z)
+    click_move_active = true
+    if click_move_marker != null:
+        click_move_marker.global_position = Vector3(click_move_target.x, click_move_target.y + 0.065, click_move_target.z)
+        click_move_marker.visible = true
+        click_move_marker.scale = Vector3.ONE * 1.16
+        var pulse := create_tween()
+        pulse.tween_property(click_move_marker, "scale", Vector3.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+    return true
+
+func cancel_click_move() -> void:
+    click_move_active = false
+    if click_move_marker != null:
+        click_move_marker.visible = false
 
 func _load_character_model() -> void:
     # These legacy meshes are temporary visual stand-ins until the user's Kain GLB is ready.
@@ -122,10 +205,28 @@ func _physics_process(delta: float) -> void:
         0.0,
         Input.get_action_strength("move_back") - Input.get_action_strength("move_forward")
     ).normalized()
+    var movement_speed_scale := 1.0
+    if input_direction.length() > 0.08:
+        cancel_click_move()
+    elif click_move_active:
+        var target_offset := click_move_target - global_position
+        target_offset.y = 0.0
+        var target_distance := target_offset.length()
+        if target_distance <= CLICK_MOVE_STOP_RADIUS:
+            cancel_click_move()
+        else:
+            input_direction = target_offset / target_distance
+            var braking_distance := maxf(target_distance - CLICK_MOVE_STOP_RADIUS * 0.35, 0.0)
+            var desired_speed := minf(MOVE_SPEED, sqrt(2.0 * MOVE_ACCEL * braking_distance))
+            movement_speed_scale = desired_speed / MOVE_SPEED
+    if click_move_marker != null and click_move_active:
+        click_move_marker_clock += delta
+        click_move_marker.rotation.y += delta * 0.72
+        click_move_marker.global_position.y = click_move_target.y + 0.065 + sin(click_move_marker_clock * 4.0) * 0.018
 
     if stagger_time > 0.0:
         combat_state = CombatState.STAGGER
-        _move_normally(input_direction, delta)
+        _move_normally(input_direction, delta, movement_speed_scale)
         _play_animation("stagger")
         return
 
@@ -150,7 +251,7 @@ func _physics_process(delta: float) -> void:
         _play_animation("attack")
         return
 
-    _move_normally(input_direction, delta)
+    _move_normally(input_direction, delta, movement_speed_scale)
     _update_locomotion_state(input_direction)
 
     if Input.is_action_just_pressed("leap"):
