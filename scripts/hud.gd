@@ -171,7 +171,7 @@ func _build_title_screen() -> void:
     story.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     column.add_child(story)
 
-    var controls := _make_label("الأسهم / زر الفأرة الأيمن: حركة  •  الأيسر: هجوم\nTab الهدف التالي  •  Shift+Tab الهدف السابق\nSpace  قفزة  •  Q  الهلال  •  W  صدّ  •  E  اندفاع\nR  العاصفة  •  T  أمر الحرس  •  V  وضع القتال بالمخيم", 18, TEXT_MUTED, false)
+    var controls := _make_label("الأسهم / زر الفأرة الأيمن: حركة  •  الأيسر: هجوم\nTab الهدف التالي  •  Shift+Tab الهدف السابق\nSpace  قفزة  •  Q  الهلال  •  W  صدّ  •  E  اندفاع\nR  العاصفة  •  T  الحرس: اتبع/اثبت/اهجم  •  V  وضع القتال بالمخيم", 18, TEXT_MUTED, false)
     controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     column.add_child(controls)
@@ -327,7 +327,7 @@ func _build_hud() -> void:
     keybind_toggle.add_theme_stylebox_override("hover", _panel_style(Color(0.14, 0.15, 0.17, 0.55), Color(0.0, 0.0, 0.0, 0.0), 6))
     keybind_toggle.pressed.connect(_toggle_keybind_strip)
     keybind_panel.add_child(keybind_toggle)
-    keybind_content = _make_label("الأسهم / الأيمن: حركة • الأيسر: هجوم\nTab: الهدف التالي • Shift+Tab: السابق\nSpace: قفزة • Q: الهلال • W: صدّ • E: اندفاع\nR: العاصفة • T: الحرس • V: الوضع • F: تفاعل • Esc: إيقاف", 13, TEXT_MUTED, false)
+    keybind_content = _make_label("الأسهم / الأيمن: حركة • الأيسر: هجوم\nTab: الهدف التالي • Shift+Tab: السابق\nSpace: قفزة • Q: الهلال • W: صدّ • E: اندفاع\nR: العاصفة • T: الحرس (اتبع/اثبت/اهجم)\nV: الوضع • F: تفاعل • Esc: إيقاف", 13, TEXT_MUTED, false)
     keybind_content.position = Vector2(16.0, 43.0)
     keybind_content.size = Vector2(388.0, 72.0)
     keybind_content.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
