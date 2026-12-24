@@ -3,6 +3,7 @@ extends CanvasLayer
 const FONT_REGULAR = preload("res://assets/ui/NotoNaskhArabic-Regular.ttf")
 const FONT_BOLD = preload("res://assets/ui/NotoNaskhArabic-Bold.ttf")
 const COOLDOWN_TILE_SCRIPT = preload("res://scripts/cooldown_tile.gd")
+const OBJECTIVE_COMPASS_SCRIPT = preload("res://scripts/objective_compass.gd")
 const ICON_ATTACK = preload("res://assets/egypt_art/icons/basic_attack.png")
 const ICON_Q = preload("res://assets/egypt_art/icons/q_blade.png")
 const ICON_W = preload("res://assets/egypt_art/icons/w_shield.png")
@@ -36,6 +37,7 @@ var boss_panel: PanelContainer
 var boss_bar: ProgressBar
 var boss_armor_bar: ProgressBar
 var boss_armor_label: Label
+var objective_compass: Control
 var keybind_panel: PanelContainer
 var keybind_toggle: Button
 var keybind_content: Label
@@ -292,6 +294,12 @@ func _build_hud() -> void:
     boss_armor_bar.add_theme_stylebox_override("background", _panel_style(Color(0.12, 0.1, 0.1, 1.0), Color(0.28, 0.2, 0.17, 1.0), 4))
     boss_armor_bar.add_theme_stylebox_override("fill", _panel_style(Color("#a56b48"), Color("#e1a16a"), 4))
     boss_column.add_child(boss_armor_bar)
+
+    objective_compass = OBJECTIVE_COMPASS_SCRIPT.new() as Control
+    objective_compass.position = Vector2(620.0, 142.0)
+    objective_compass.size = Vector2(360.0, 58.0)
+    objective_compass.call("configure", game_manager)
+    hud_overlay.add_child(objective_compass)
 
     toast_panel = PanelContainer.new()
     toast_panel.position = Vector2(445.0, 704.0)
