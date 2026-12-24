@@ -8,6 +8,10 @@ const ATMOSPHERE_SCRIPT = preload("res://scripts/ashgate_atmosphere.gd")
 const COMBAT_PRESENTATION_SCRIPT = preload("res://scripts/combat_presentation.gd")
 const SHARD_PICKUP_SCRIPT = preload("res://scripts/ash_shard_pickup.gd")
 const SQUAD_ORDER_LABELS := ["اتبعني", "اثبت هنا", "اهجم"]
+const ASH_SHRINE_POSITION := Vector2(-6.0, 27.0)
+const ASH_SHRINE_RANGE := 3.2
+const ASH_SHRINE_COST := 3
+const ASH_SHRINE_HEAL := 35.0
 const WORLD_SIZE := 180.0
 const TERRAIN_RES := 112
 
@@ -480,6 +484,48 @@ func get_nearest_enemy_from(origin: Vector3, max_distance: float) -> Node3D:
 
 func is_player_in_camp() -> bool:
     return player != null and Vector2(player.global_position.x - 2.0, player.global_position.z - 27.0).length() <= 12.0
+
+func is_player_near_ash_shrine() -> bool:
+    if not game_started or player == null or not is_instance_valid(player):
+        return false
+    var player_xz := Vector2(player.global_position.x, player.global_position.z)
+    return player_xz.distance_to(ASH_SHRINE_POSITION) <= ASH_SHRINE_RANGE
+
+func get_ash_shrine_hint() -> String:
+    if not is_player_near_ash_shrine():
+        return ""
+    if player.health >= player.max_health:
+        return "مزار الرماد: صحتك كاملة"
+    if ash_shard_count < ASH_SHRINE_COST:
+        return "ينقصك %d من الشظايا للشفاء" % (ASH_SHRINE_COST - ash_shard_count)
+    return "F: استبدل 3 شظايا لشفاء 35 صحة"
+
+func handle_interaction() -> void:
+    if not game_started or player == null:
+        return
+    if is_player_near_ash_shrine():
+        _use_ash_shrine()
+        return
+    if boss_defeated:
+        update_quest_completion()
+        return
+    if is_player_in_camp() and hud != null:
+        hud.show_message("اقترب من مزار الرماد في المخيم للتبادل.", 1.8)
+
+func _use_ash_shrine() -> void:
+    if player.health >= player.max_health:
+        if hud != null:
+            hud.show_message("صحتك كاملة؛ احتفظ بشظايا الرماد.", 1.5)
+        return
+    if ash_shard_count < ASH_SHRINE_COST:
+        if hud != null:
+            hud.show_message("تحتاج 3 شظايا رماد للشفاء. معك %d." % ash_shard_count, 1.8)
+        return
+    var restored_health := minf(ASH_SHRINE_HEAL, player.max_health - player.health)
+    ash_shard_count -= ASH_SHRINE_COST
+    player.health += restored_health
+    if hud != null:
+        hud.show_message("استبدلت 3 شظايا واستعدت %d صحة." % int(restored_health), 1.8)
 
 func cycle_squad_order() -> void:
     if squad_order_cooldown > 0.0:
