@@ -6,6 +6,8 @@ const DIRECTION_INDICATOR_SCRIPT = preload("res://scripts/player_direction_indic
 const TARGET_MARKER_SCRIPT = preload("res://scripts/combat_target_marker.gd")
 
 const CAPSULE_HEIGHT := 1.8
+const BASIC_ATTACK_RANGE := 4.4
+const BASIC_ATTACK_RANGE_FLOAT_EPSILON := 0.000001
 const MOVE_SPEED := 7.2
 const MOVE_ACCEL := 24.0
 const GRAVITY := 20.0
@@ -440,7 +442,7 @@ func _basic_attack() -> void:
     var target: Node3D
     var selected_target_is_far := false
     if selected_enemy != null and is_instance_valid(selected_enemy) and not selected_enemy.is_queued_for_deletion():
-        if global_position.distance_to(selected_enemy.global_position) <= 4.4:
+        if global_position.distance_to(selected_enemy.global_position) <= BASIC_ATTACK_RANGE + BASIC_ATTACK_RANGE_FLOAT_EPSILON:
             target = selected_enemy
             var toward_target := target.global_position - global_position
             toward_target.y = 0.0
@@ -451,7 +453,7 @@ func _basic_attack() -> void:
     else:
         if selected_enemy != null:
             set_selected_enemy(null)
-        target = game_manager.get_nearest_enemy(4.4)
+        target = game_manager.get_nearest_enemy(BASIC_ATTACK_RANGE + BASIC_ATTACK_RANGE_FLOAT_EPSILON)
     if game_manager.combat_presentation != null:
         var facing := -global_transform.basis.z.normalized()
         game_manager.combat_presentation.spawn_slash(global_position + facing * 0.72 + Vector3(0.0, 1.0, 0.0), rotation.y)
