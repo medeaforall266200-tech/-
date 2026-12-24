@@ -1,6 +1,8 @@
 extends SceneTree
 
 const MAIN_SCENE := preload("res://scenes/main.tscn")
+const STORE_SCRIPT := preload("res://scripts/checkpoint_store.gd")
+const TEST_SAVE_PATH := "user://shattered_duat_respawn_protection_test.json"
 
 var failures: Array[String] = []
 
@@ -8,6 +10,7 @@ func _initialize() -> void:
     call_deferred("_run")
 
 func _run() -> void:
+    _cleanup_test_files()
     var game := MAIN_SCENE.instantiate() as Node3D
     if game == null:
         _fail("Main scene did not instantiate as Node3D")
@@ -34,12 +37,15 @@ func _run() -> void:
         var companion := companion_value as CharacterBody3D
         if companion != null:
             companion.set_physics_process(false)
+    game.set("checkpoint_store", STORE_SCRIPT.new(TEST_SAVE_PATH))
     game.call("start_game")
 
     player.health = 10.0
     player.call("take_damage", 12.0)
+    var saved_payload: Dictionary = STORE_SCRIPT.new(TEST_SAVE_PATH).call("load_payload")
     var shrine_y := float(game.call("ground_height_at", 0.0, 27.0)) + 0.15
     _expect(is_equal_approx(float(player.get("health")), float(player.get("max_health"))), "Lethal damage should preserve the established full-health recovery")
+    _expect(is_equal_approx(float(saved_payload.get("player_health", -1.0)), float(player.get("max_health"))), "The recovery should autosave Kain's restored health")
     _expect(player.global_position.distance_to(Vector3(0.0, shrine_y, 27.0)) < 0.02, "Kain should return to the established ash-gate recovery point")
     _expect(is_equal_approx(float(player.get("respawn_protection_time")), 1.8), "Recovery should start exactly 1.8 seconds of temporary protection")
     var guard_ring := player.get("respawn_guard_ring") as MeshInstance3D
@@ -73,6 +79,7 @@ func _fail(message: String) -> void:
     failures.append(message)
 
 func _finish() -> void:
+    _cleanup_test_files()
     if failures.is_empty():
         print("RESPAWN_PROTECTION_TESTS=PASS")
         quit(0)
@@ -81,3 +88,9 @@ func _finish() -> void:
         push_error(failure)
     print("RESPAWN_PROTECTION_TESTS=FAIL count=%d" % failures.size())
     quit(1)
+
+func _cleanup_test_files() -> void:
+    for suffix in ["", ".tmp", ".bak"]:
+        var absolute_path := ProjectSettings.globalize_path(TEST_SAVE_PATH + suffix)
+        if FileAccess.file_exists(absolute_path):
+            DirAccess.remove_absolute(absolute_path)

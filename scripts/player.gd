@@ -623,8 +623,7 @@ func take_damage(amount: float) -> void:
         set_selected_enemy(null)
         respawn_protection_time = RESPAWN_PROTECTION_SECONDS
         _update_respawn_guard_ring()
-        if game_manager.hud != null:
-            game_manager.hud.show_message("عادت شظية الختم وأنقذتك. حماية مؤقتة 1.8 ثانية — أعد تموضعك.", 3.0)
+        game_manager.call("_report_progress_autosave", "عادت شظية الختم وأنقذتك. حماية مؤقتة 1.8 ثانية — أعد تموضعك.", 3.0)
 
 func _update_respawn_guard_ring() -> void:
     if respawn_guard_ring == null or not is_instance_valid(respawn_guard_ring):
