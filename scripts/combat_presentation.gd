@@ -4,6 +4,7 @@ const SWING_SOUND: AudioStream = preload("res://assets/audio/combat_swing.wav")
 const IMPACT_SOUND: AudioStream = preload("res://assets/audio/combat_hit.wav")
 const DARKNESS_SOUND: AudioStream = preload("res://assets/audio/spell_darkness.wav")
 const TELEPORT_SOUND: AudioStream = preload("res://assets/audio/spell_teleport.wav")
+const DAMAGE_FONT: Font = preload("res://assets/ui/NotoNaskhArabic-Bold.ttf")
 
 const CETHIEL_FRAME_DIR := "res://assets/egypt_art/vfx/cethiel_classic"
 const PVFX_EFFECTS := {
@@ -22,6 +23,7 @@ const PVFX_EFFECTS := {
 }
 
 var _sprite_frames_cache: Dictionary = {}
+var _damage_number_sequence := 0
 
 func spawn_slash(world_position: Vector3, yaw: float = 0.0, size_scale: float = 1.0, tint: Color = Color("#ffbd83")) -> AnimatedSprite3D:
     var frames := _get_cethiel_frames()
@@ -59,6 +61,34 @@ func spawn_parry(world_position: Vector3) -> AnimatedSprite3D:
     sprite.animation_finished.connect(sprite.queue_free)
     sprite.play()
     return sprite
+
+func spawn_damage_number(amount: float, world_position: Vector3, tint: Color = Color("#ffe0a6"), prefix: String = "") -> Label3D:
+    if amount <= 0.0:
+        return null
+    _damage_number_sequence += 1
+    var label := Label3D.new()
+    label.name = "CombatDamageNumber_%03d" % _damage_number_sequence
+    label.text = "%s%d" % [prefix, roundi(amount)]
+    label.font = DAMAGE_FONT
+    label.font_size = 54
+    label.pixel_size = 0.0055
+    label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    label.no_depth_test = true
+    label.shaded = false
+    label.modulate = tint
+    label.outline_size = 10
+    label.outline_modulate = Color("#160b10")
+    label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    add_child(label)
+    label.global_position = world_position
+    var rise := create_tween()
+    rise.tween_property(label, "global_position", world_position + Vector3(0.0, 0.95, 0.0), 0.68).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+    var fade := create_tween()
+    fade.tween_interval(0.28)
+    fade.tween_property(label, "modulate:a", 0.0, 0.4)
+    fade.tween_callback(label.queue_free)
+    return label
 
 func make_telegraph_sprite() -> AnimatedSprite3D:
     var frames := _get_pvfx_frames("telegraph")
