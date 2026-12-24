@@ -557,6 +557,10 @@ func handle_interaction() -> void:
         _use_ash_shrine()
         return
     if boss_defeated:
+        if kill_count < 3:
+            if hud != null:
+                hud.show_message("هُزم كاسر الختم مبكراً؛ اهزم ثلاثة حراس لفتح شظية البوابة.", 2.5)
+            return
         update_quest_completion()
         return
     if is_player_in_camp() and hud != null:
@@ -779,7 +783,7 @@ func _is_valid_checkpoint_data(data: Dictionary) -> bool:
         else:
             return false
         enemy_ids[enemy_id] = true
-    if warden_count != 4 - kill_value or boss_present == boss_is_defeated or (boss_is_defeated and kill_value < 3):
+    if warden_count != 4 - kill_value or boss_present == boss_is_defeated:
         return false
 
     var fallen_value: Variant = data.get("fallen_companion_slots")
@@ -960,8 +964,14 @@ func collect_ash_shard(pickup: Node3D) -> void:
     var amount := maxi(0, int(pickup.get("amount")))
     ash_shard_pickups.erase(pickup)
     ash_shard_count += amount
+    _report_progress_autosave("جمعت شظايا الرماد: +%d  •  المجموع %d" % [amount, ash_shard_count], 2.3)
+
+func _report_progress_autosave(message: String, duration: float = 2.5) -> bool:
+    var saved := _write_checkpoint()
     if hud != null:
-        hud.show_message("جمعت شظايا الرماد: +%d  •  المجموع %d" % [amount, ash_shard_count], 1.5)
+        var save_status := "حُفظ التقدم محلياً." if saved else "تعذر الحفظ؛ اقترب من المزار واضغط H."
+        hud.show_message("%s  •  %s" % [message, save_status], duration)
+    return saved
 
 func register_companion_killed(companion: CharacterBody3D) -> void:
     if companion != null:
@@ -978,18 +988,14 @@ func register_enemy_killed(enemy: Node3D, is_boss: bool) -> void:
     enemies.erase(enemy)
     if is_boss:
         boss_defeated = true
-        if hud != null:
-            hud.show_message("سقط كاسر الختم. اقترب من شظية البوابة.", 4.0)
+        _report_progress_autosave("سقط كاسر الختم. اقترب من شظية البوابة.", 3.5)
         return
     kill_count += 1
-    if hud != null:
-        if kill_count < 3:
-            hud.show_message("تم تطهير الطريق (%d/3)." % kill_count, 2.3)
-        else:
-            hud.show_message("الطريق مفتوح. تقدّم إلى بوابة سِخت وواجه كاسر الختم.", 4.0)
+    var message := "تم تطهير الطريق (%d/3)." % kill_count if kill_count < 3 else "الطريق مفتوح. تقدّم إلى بوابة سِخت وواجه كاسر الختم."
+    _report_progress_autosave(message, 3.0)
 
 func update_quest_completion() -> void:
-    if not game_started or quest_complete or player == null:
+    if not game_started or quest_complete or player == null or kill_count < 3:
         return
     if boss_defeated and player.global_position.distance_to(Vector3(0.0, _terrain_height(0.0, -39.2) + 5.8, -39.2)) < 6.0:
         quest_complete = true
