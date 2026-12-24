@@ -74,16 +74,16 @@ func _process(delta: float) -> void:
     if objective_label != null:
         if game_manager.quest_complete:
             objective_label.text = "اكتمل فصل المقدمة"
-            objective_progress.text = "انفتح الطريق إلى السهوب القرمزية."
+            objective_progress.text = "انفتح الطريق إلى السهوب القرمزية.\nشظايا الرماد: %d" % game_manager.ash_shard_count
         elif game_manager.kill_count < 3:
             objective_label.text = "اكشف خيانة قائد البوابة"
-            objective_progress.text = "حراس الرماد المهزومون: %d من 3" % game_manager.kill_count
+            objective_progress.text = "حراس الرماد المهزومون: %d من 3\nشظايا الرماد: %d" % [game_manager.kill_count, game_manager.ash_shard_count]
         elif not game_manager.boss_defeated:
             objective_label.text = "واجه كاسر الختم عند البوابة"
-            objective_progress.text = "اكسر درعه ثم استغل نافذة stagger."
+            objective_progress.text = "اكسر درعه ثم استغل نافذة stagger.\nشظايا الرماد: %d" % game_manager.ash_shard_count
         else:
             objective_label.text = "المس شظية الختم"
-            objective_progress.text = "اقترب من قلب البوابة لإكمال المقدمة."
+            objective_progress.text = "اقترب من قلب البوابة لإكمال المقدمة.\nشظايا الرماد: %d" % game_manager.ash_shard_count
     if boss_panel != null and game_manager.boss_defeated:
         boss_panel.visible = false
     elif boss_panel != null and game_manager.kill_count >= 3:
