@@ -540,15 +540,30 @@ func _gate_leap() -> void:
     if game_manager.hud != null:
         game_manager.hud.show_message("قفزة البوابة — اعبر الشقوق والحواف المنخفضة.", 1.0)
 
-func _damage_target(target: Node3D, amount: float, armor_break: float) -> void:
-    if target.has_method("take_damage"):
-        target.take_damage(amount, global_position, armor_break)
+func _damage_target(target: Node3D, amount: float, armor_break: float, damage_tint: Color = Color("#ffe0a6")) -> void:
+    if not target.has_method("take_damage"):
+        return
+    var health_before: Variant = target.get("health")
+    target.take_damage(amount, global_position, armor_break)
+    if health_before != null:
+        _show_damage_feedback(target, float(health_before), damage_tint)
+
+func _show_damage_feedback(target: Node3D, health_before: float, tint: Color, prefix: String = "") -> float:
+    if target == null or not is_instance_valid(target) or game_manager == null:
+        return 0.0
+    var health_after: Variant = target.get("health")
+    if health_after == null:
+        return 0.0
+    var actual_damage := maxf(0.0, health_before - float(health_after))
+    if actual_damage > 0.0 and game_manager.combat_presentation != null:
+        game_manager.combat_presentation.spawn_damage_number(actual_damage, target.global_position + Vector3(0.0, 1.95, 0.0), tint, prefix)
+    return actual_damage
 
 func take_damage(amount: float) -> void:
     if parry_time > 0.0:
         var attacker: Node3D = game_manager.get_nearest_enemy(3.6)
         if attacker != null and attacker.has_method("take_damage"):
-            attacker.take_damage(amount * 1.4, global_position, 9.0)
+            _damage_target(attacker, amount * 1.4, 9.0, Color("#f5d69e"))
         game_manager.spawn_hit_effect(global_position + Vector3(0.0, 1.0, 0.0), Color("#e5bd70"))
         if game_manager.combat_presentation != null:
             game_manager.combat_presentation.spawn_parry(global_position + Vector3(0.0, 1.05, 0.0))
@@ -557,7 +572,9 @@ func take_damage(amount: float) -> void:
             game_manager.hud.show_message("صدّ مثالي! انعكست الضربة.", 1.1)
         parry_time = 0.0
         return
+    var health_before := health
     health = maxf(0.0, health - amount)
+    _show_damage_feedback(self, health_before, Color("#ff7180"), "-")
     stagger_time = 0.22
     if health <= 0.0:
         health = max_health
