@@ -4,6 +4,11 @@ const USER_GLB_VISUALS = preload("res://scripts/art/user_glb_variant_visual.gd")
 
 enum BossState { HUNT, TELEGRAPH, STRIKE, RECOVERY, STAGGER }
 
+const MINION_ATTACK_RANGE := 2.1
+const MINION_TELEGRAPH_SECONDS := 0.58
+const MINION_STRIKE_RADIUS := 1.25
+const MINION_COOLDOWN_AFTER_STRIKE := 1.32
+
 var game_manager: Node
 var player: CharacterBody3D
 var is_boss := false
@@ -24,6 +29,10 @@ var animation_player: AnimationPlayer
 var current_animation := ""
 var visual_root: Node3D
 var telegraph_marker: AnimatedSprite3D
+var minion_warning_ring: MeshInstance3D
+var minion_telegraph_time := 0.0
+var minion_attack_target: CharacterBody3D
+var minion_attack_center := Vector3.ZERO
 var spawn_position := Vector3.ZERO
 var visual_variant_index := 0
 
@@ -47,8 +56,7 @@ func _ready() -> void:
     collision.position.y = capsule.height * 0.5
     add_child(collision)
     _load_model()
-    if is_boss:
-        _create_telegraph()
+    _create_telegraph()
     _play_animation("idle")
 
 func _load_model() -> void:
@@ -106,9 +114,33 @@ func _create_telegraph() -> void:
     telegraph_marker = game_manager.combat_presentation.make_telegraph_sprite()
     if telegraph_marker == null:
         return
-    telegraph_marker.name = "SekhtBossAttackTelegraph"
+    telegraph_marker.name = "SekhtBossAttackTelegraph" if is_boss else "AshboundMinionAttackTelegraph"
     telegraph_marker.visible = false
-    add_child(telegraph_marker)
+    if is_boss:
+        add_child(telegraph_marker)
+    else:
+        game_manager.add_child(telegraph_marker)
+    if not is_boss:
+        minion_warning_ring = MeshInstance3D.new()
+        minion_warning_ring.name = "MinionStrikeRadiusOutline"
+        var warning_mesh := TorusMesh.new()
+        warning_mesh.inner_radius = MINION_STRIKE_RADIUS - 0.13
+        warning_mesh.outer_radius = MINION_STRIKE_RADIUS
+        warning_mesh.rings = 48
+        warning_mesh.ring_segments = 8
+        minion_warning_ring.mesh = warning_mesh
+        minion_warning_ring.rotation.x = 0.0
+        minion_warning_ring.visible = false
+        minion_warning_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        var warning_material := StandardMaterial3D.new()
+        warning_material.albedo_color = Color(1.0, 0.28, 0.34, 0.92)
+        warning_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        warning_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+        warning_material.emission_enabled = true
+        warning_material.emission = Color("#ff334e")
+        warning_material.emission_energy_multiplier = 0.65
+        minion_warning_ring.material_override = warning_material
+        game_manager.add_child(minion_warning_ring)
 
 func _find_animation_player(root: Node) -> AnimationPlayer:
     var found := root.find_children("*", "AnimationPlayer", true, false)
@@ -140,11 +172,16 @@ func _physics_process(delta: float) -> void:
 
 func _minion_step(delta: float) -> void:
     attack_timer = maxf(0.0, attack_timer - delta)
+    if minion_telegraph_time > 0.0:
+        _advance_minion_telegraph(delta)
+        _apply_gravity(delta)
+        move_and_slide()
+        return
     var combat_target := _get_combat_target()
     var offset := combat_target.global_position - global_position
     offset.y = 0.0
     var distance := offset.length()
-    if distance > 2.1 and distance < 26.0:
+    if distance > MINION_ATTACK_RANGE and distance < 26.0:
         var direction := offset.normalized()
         velocity.x = move_toward(velocity.x, direction.x * move_speed, 13.0 * delta)
         velocity.z = move_toward(velocity.z, direction.z * move_speed, 13.0 * delta)
@@ -154,12 +191,67 @@ func _minion_step(delta: float) -> void:
         velocity.x = move_toward(velocity.x, 0.0, 15.0 * delta)
         velocity.z = move_toward(velocity.z, 0.0, 15.0 * delta)
         _play_animation("idle")
-        if distance <= 2.5 and attack_timer <= 0.0:
-            attack_timer = 1.9
-            combat_target.take_damage(8.0)
-            _notify_target_hit(combat_target)
+        if distance <= MINION_ATTACK_RANGE and attack_timer <= 0.0:
+            _begin_minion_telegraph(combat_target)
     _apply_gravity(delta)
     move_and_slide()
+
+func _begin_minion_telegraph(target: CharacterBody3D) -> void:
+    if target == null or not is_instance_valid(target) or target.is_queued_for_deletion():
+        return
+    minion_attack_target = target
+    minion_attack_center = target.global_position
+    minion_attack_center.y = float(game_manager.call("ground_height_at", minion_attack_center.x, minion_attack_center.z))
+    minion_telegraph_time = MINION_TELEGRAPH_SECONDS
+    if telegraph_marker != null:
+        telegraph_marker.global_position = minion_attack_center + Vector3(0.0, 0.065, 0.0)
+        telegraph_marker.pixel_size = (MINION_STRIKE_RADIUS * 2.16) / 96.0
+        telegraph_marker.modulate = Color("#f07872")
+        telegraph_marker.visible = true
+        telegraph_marker.stop()
+        telegraph_marker.frame = 0
+        telegraph_marker.play()
+    if minion_warning_ring != null:
+        minion_warning_ring.global_position = minion_attack_center + Vector3(0.0, 0.085, 0.0)
+        minion_warning_ring.visible = true
+    _play_animation("attack")
+
+func _advance_minion_telegraph(delta: float) -> void:
+    if minion_attack_target == null or not is_instance_valid(minion_attack_target) or minion_attack_target.is_queued_for_deletion():
+        _cancel_minion_telegraph()
+        attack_timer = maxf(attack_timer, 0.25)
+        return
+    var target_offset := minion_attack_target.global_position - global_position
+    target_offset.y = 0.0
+    if target_offset.length() > 0.01:
+        rotation.y = lerp_angle(rotation.y, atan2(target_offset.x, target_offset.z), 1.0 - exp(-delta * 8.0))
+    velocity.x = move_toward(velocity.x, 0.0, 18.0 * delta)
+    velocity.z = move_toward(velocity.z, 0.0, 18.0 * delta)
+    _play_animation("attack")
+    minion_telegraph_time = maxf(0.0, minion_telegraph_time - delta)
+    if minion_telegraph_time <= 0.0:
+        _execute_minion_strike()
+
+func _execute_minion_strike() -> void:
+    var target := minion_attack_target
+    if target != null and is_instance_valid(target) and not target.is_queued_for_deletion():
+        var marker_offset := target.global_position - minion_attack_center
+        marker_offset.y = 0.0
+        var attacker_offset := target.global_position - global_position
+        attacker_offset.y = 0.0
+        if marker_offset.length() <= MINION_STRIKE_RADIUS and attacker_offset.length() <= MINION_ATTACK_RANGE:
+            target.take_damage(8.0)
+            _notify_target_hit(target)
+    attack_timer = MINION_COOLDOWN_AFTER_STRIKE
+    _cancel_minion_telegraph()
+
+func _cancel_minion_telegraph() -> void:
+    minion_telegraph_time = 0.0
+    minion_attack_target = null
+    if telegraph_marker != null:
+        telegraph_marker.visible = false
+    if minion_warning_ring != null:
+        minion_warning_ring.visible = false
 
 func _boss_step(delta: float) -> void:
     boss_state_timer = maxf(0.0, boss_state_timer - delta)
@@ -304,6 +396,7 @@ func take_damage(amount: float, source_position: Vector3 = Vector3.ZERO, armor_b
         _die()
 
 func _die() -> void:
+    _cancel_minion_telegraph()
     if game_manager != null:
         game_manager.register_enemy_killed(self, is_boss)
     queue_free()
