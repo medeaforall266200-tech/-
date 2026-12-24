@@ -4,8 +4,8 @@ config_version=5
 
 [application]
 config/name="SHATTERED DUAT — شمس الرماد"
-config/description="v0.6.11 — offline slice with selected-target basic-attack range status, progressive telegraphs, and local autosaves"
-config/version="0.6.11"
+config/description="v0.6.12 — offline slice with per-guardian health HUD, selected-target range status, and local autosaves"
+config/version="0.6.12"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 

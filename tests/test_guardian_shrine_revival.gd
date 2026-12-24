@@ -49,11 +49,26 @@ func _run() -> void:
     player.global_position = _shrine_position(game)
     player.health = 60.0
     game.set("ash_shard_count", 1)
+    hud.call("_process", 0.0)
+    var guardian_health_bars: Array = hud.get("guardian_health_bars")
+    var guardian_health_values: Array = hud.get("guardian_health_values")
+    _expect(guardian_health_bars.size() == 2 and guardian_health_values.size() == 2, "The HUD should provide one health bar and value for each formation slot")
+    if guardian_health_bars.size() == 2 and guardian_health_values.size() == 2:
+        _expect(is_equal_approx(float((guardian_health_bars[0] as ProgressBar).value), 155.0) and str((guardian_health_values[0] as Label).text) == "155 / 155", "A living guardian should initially show full health")
+    var wounded_guardian := _guardian_for_slot(original_companions, 0)
+    _expect(wounded_guardian != null, "The first formation slot should have a living guardian")
+    if wounded_guardian != null:
+        wounded_guardian.call("take_damage", 42.0)
+    hud.call("_process", 0.0)
+    if guardian_health_bars.size() == 2 and guardian_health_values.size() == 2:
+        _expect(is_equal_approx(float((guardian_health_bars[0] as ProgressBar).value), 113.0) and str((guardian_health_values[0] as Label).text) == "113 / 155", "Guardian health damage should update its matching HUD bar and value")
+        _expect(is_equal_approx(float((guardian_health_bars[1] as ProgressBar).value), 155.0), "Damage to one guardian should not alter the other guardian's HUD health")
     for companion_value in original_companions:
         var companion := companion_value as CharacterBody3D
         if companion != null:
             companion.call("take_damage", 500.0)
     await process_frame
+    hud.call("_process", 0.0)
 
     _expect(InputMap.has_action("revive_guardian"), "The G revival action should be registered in the input map")
     _expect(int(game.call("get_fallen_companion_count")) == 2, "Both defeated formation slots should be recorded for recovery")
@@ -67,6 +82,9 @@ func _run() -> void:
         if int(saved_downed_slots[slot_index]) != fallen_slots[slot_index]:
             saved_slots_match = false
     _expect(saved_slots_match and saved_living_companions.is_empty(), "The downed checkpoint should preserve both original formation slots")
+    if guardian_health_bars.size() == 2 and guardian_health_values.size() == 2:
+        _expect(is_equal_approx(float((guardian_health_bars[0] as ProgressBar).value), 0.0) and is_equal_approx(float((guardian_health_bars[1] as ProgressBar).value), 0.0), "Both guardian HUD bars should empty after their guardians fall")
+        _expect(str((guardian_health_values[0] as Label).text) == "ساقط" and str((guardian_health_values[1] as Label).text) == "ساقط", "Each fallen guardian slot should be explicitly marked as downed")
     var hint := str(game.call("get_ash_shrine_hint"))
     _expect(hint.contains("F:") and hint.contains("G:") and hint.contains("2"), "The shrine prompt should show separate heal and revive actions with costs")
 
@@ -83,6 +101,7 @@ func _run() -> void:
     player.global_position = _shrine_position(game)
     game.call("revive_guardian_at_shrine")
     await process_frame
+    hud.call("_process", 0.0)
     var companions_after_first: Array = game.get("companions")
     _expect(int(game.get("ash_shard_count")) == 2, "Reviving one guardian should cost exactly two shards")
     _expect(companions_after_first.size() == 1 and int(game.call("get_fallen_companion_count")) == 1, "One revival should restore exactly one guardian and leave one slot fallen")
@@ -95,9 +114,13 @@ func _run() -> void:
         first_revived.set_physics_process(false)
         _expect(int(first_revived.get("formation_slot")) == fallen_slots[0], "The first revival should restore the lowest fallen formation slot")
         _expect(is_equal_approx(float(first_revived.get("health")), 155.0), "A revived guardian should return at full guardian health")
+    if guardian_health_bars.size() == 2 and guardian_health_values.size() == 2:
+        _expect(is_equal_approx(float((guardian_health_bars[0] as ProgressBar).value), 155.0) and str((guardian_health_values[0] as Label).text) == "155 / 155", "The revived guardian's HUD slot should return to full health")
+        _expect(is_equal_approx(float((guardian_health_bars[1] as ProgressBar).value), 0.0) and str((guardian_health_values[1] as Label).text) == "ساقط", "The other fallen slot should remain downed after a single revival")
 
     game.call("revive_guardian_at_shrine")
     await process_frame
+    hud.call("_process", 0.0)
     var companions_after_second: Array = game.get("companions")
     _expect(int(game.get("ash_shard_count")) == 0, "Reviving both guardians should spend four shards total")
     _expect(companions_after_second.size() == 2 and int(game.call("get_fallen_companion_count")) == 0, "Both original formation slots should be restored")
@@ -118,6 +141,8 @@ func _run() -> void:
     _expect(squad_label != null and squad_label.text.contains("2 حي") and squad_label.text.contains("0 ساقط"), "The HUD should show two living guardians and no fallen slots after recovery")
     game.call("revive_guardian_at_shrine")
     _expect(int(game.get("ash_shard_count")) == 0, "Pressing G with no fallen guardian should not spend shards")
+    if guardian_health_bars.size() == 2 and guardian_health_values.size() == 2:
+        _expect(is_equal_approx(float((guardian_health_bars[0] as ProgressBar).value), 155.0) and is_equal_approx(float((guardian_health_bars[1] as ProgressBar).value), 155.0), "Both guardian HUD bars should be full after both revivals")
 
     for audio_value in game.find_children("*", "AudioStreamPlayer3D", true, false):
         var audio_player := audio_value as AudioStreamPlayer3D
@@ -132,6 +157,13 @@ func _run() -> void:
 
 func _shrine_position(game: Node3D) -> Vector3:
     return Vector3(-6.0, float(game.call("ground_height_at", -6.0, 27.0)) + 0.1, 27.0)
+
+func _guardian_for_slot(companions: Array, slot: int) -> CharacterBody3D:
+    for companion_value in companions:
+        var companion := companion_value as CharacterBody3D
+        if companion != null and int(companion.get("formation_slot")) == slot:
+            return companion
+    return null
 
 func _expect(condition: bool, message: String) -> void:
     if not condition:
