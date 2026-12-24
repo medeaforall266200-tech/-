@@ -4,8 +4,8 @@ config_version=5
 
 [application]
 config/name="SHATTERED DUAT — شمس الرماد"
-config/description="v0.6.3 — offline Egyptian action-RPG slice with local ash shrine checkpoints"
-config/version="0.6.3"
+config/description="v0.6.4 — offline slice with guardian focus-fire commands"
+config/version="0.6.4"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
