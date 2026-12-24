@@ -19,6 +19,7 @@ const PANEL_BORDER := Color(0.73, 0.49, 0.27, 0.72)
 var game_manager: Node
 var root: Control
 var title_overlay: Control
+var continue_button: Button
 var hud_overlay: Control
 var pause_overlay: Control
 var victory_overlay: Control
@@ -141,8 +142,8 @@ func _build_title_screen() -> void:
     title_overlay.add_child(tint)
 
     var panel := PanelContainer.new()
-    panel.position = Vector2(430.0, 85.0)
-    panel.size = Vector2(740.0, 730.0)
+    panel.position = Vector2(430.0, 45.0)
+    panel.size = Vector2(740.0, 790.0)
     panel.add_theme_stylebox_override("panel", _panel_style(Color(0.035, 0.055, 0.095, 0.95), Color(0.75, 0.55, 0.32, 0.85), 18))
     title_overlay.add_child(panel)
     var margin := MarginContainer.new()
@@ -177,13 +178,20 @@ func _build_title_screen() -> void:
     story.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     column.add_child(story)
 
-    var controls := _make_label("الأسهم / زر الفأرة الأيمن: حركة  •  الأيسر: هجوم\nTab الهدف التالي  •  Shift+Tab الهدف السابق\nSpace  قفزة  •  Q  الهلال  •  W  صدّ  •  E  اندفاع\nR  العاصفة  •  T  الحرس: اتبع/اثبت/اهجم  •  V  وضع القتال بالمخيم\nF  تفاعل عند المزار أو البوابة  •  G  إحياء حارس عند المزار", 18, TEXT_MUTED, false)
+    var controls := _make_label("الأسهم / زر الفأرة الأيمن: حركة  •  الأيسر: هجوم\nTab الهدف التالي  •  Shift+Tab الهدف السابق\nSpace  قفزة  •  Q  الهلال  •  W  صدّ  •  E  اندفاع\nR  العاصفة  •  T  الحرس: اتبع/اثبت/اهجم  •  V  وضع القتال بالمخيم\nF  تفاعل عند المزار أو البوابة  •  G  إحياء حارس  •  H  حفظ عند المزار", 16, TEXT_MUTED, false)
     controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     column.add_child(controls)
 
-    var start_button := _make_button("ابدأ الرحلة", 25, true)
-    start_button.custom_minimum_size = Vector2(390, 68)
+    var has_checkpoint := game_manager != null and bool(game_manager.call("has_checkpoint"))
+    if has_checkpoint:
+        continue_button = _make_button("استكمال من مزار الرماد", 23, true)
+        continue_button.custom_minimum_size = Vector2(390, 60)
+        continue_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+        continue_button.pressed.connect(_on_continue_pressed)
+        column.add_child(continue_button)
+    var start_button := _make_button("بدء رحلة جديدة" if has_checkpoint else "ابدأ الرحلة", 22 if has_checkpoint else 25, not has_checkpoint)
+    start_button.custom_minimum_size = Vector2(390, 62 if has_checkpoint else 68)
     start_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
     start_button.pressed.connect(_on_start_pressed)
     column.add_child(start_button)
@@ -248,7 +256,7 @@ func _build_hud() -> void:
 
     var quest := PanelContainer.new()
     quest.position = Vector2(1174.0, 24.0)
-    quest.size = Vector2(400.0, 194.0)
+    quest.size = Vector2(400.0, 220.0)
     quest.add_theme_stylebox_override("panel", _panel_style(PANEL_COLOR, PANEL_BORDER, 12))
     hud_overlay.add_child(quest)
     var quest_column := VBoxContainer.new()
@@ -343,7 +351,7 @@ func _build_hud() -> void:
     keybind_toggle.add_theme_stylebox_override("hover", _panel_style(Color(0.14, 0.15, 0.17, 0.55), Color(0.0, 0.0, 0.0, 0.0), 6))
     keybind_toggle.pressed.connect(_toggle_keybind_strip)
     keybind_panel.add_child(keybind_toggle)
-    keybind_content = _make_label("الأسهم / الأيمن: حركة • الأيسر: هجوم\nTab: الهدف التالي • Shift+Tab: السابق\nSpace: قفزة • Q: الهلال • W: صدّ • E: اندفاع\nR: العاصفة • T: الحرس (اتبع/اثبت/اهجم)\nV: الوضع • F: تفاعل • G: إحياء عند المزار • Esc: إيقاف", 13, TEXT_MUTED, false)
+    keybind_content = _make_label("الأسهم / الأيمن: حركة • الأيسر: هجوم\nTab: الهدف التالي • Shift+Tab: السابق\nSpace: قفزة • Q: الهلال • W: صدّ • E: اندفاع\nR: العاصفة • T: الحرس (اتبع/اثبت/اهجم)\nV: الوضع • F: تفاعل • G: إحياء • H: حفظ عند المزار\nEsc: إيقاف مؤقت", 12, TEXT_MUTED, false)
     keybind_content.position = Vector2(16.0, 43.0)
     keybind_content.size = Vector2(388.0, 72.0)
     keybind_content.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -500,6 +508,10 @@ func show_victory() -> void:
 func _on_start_pressed() -> void:
     if game_manager != null:
         game_manager.start_game()
+
+func _on_continue_pressed() -> void:
+    if game_manager != null:
+        game_manager.continue_from_checkpoint()
 
 func _on_resume_pressed() -> void:
     if game_manager != null:
