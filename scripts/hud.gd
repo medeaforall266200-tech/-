@@ -27,6 +27,7 @@ var target_panel: PanelContainer
 var target_name_label: Label
 var target_health_bar: ProgressBar
 var target_health_text: Label
+var target_status_label: Label
 var squad_status_label: Label
 var objective_label: Label
 var objective_progress: Label
@@ -115,6 +116,12 @@ func set_target_enemy(target: Node3D) -> void:
     target_health_bar.max_value = maximum_health
     target_health_bar.value = current_health
     target_health_text.text = "%d / %d" % [int(current_health), int(maximum_health)]
+    var bleed_stacks: Variant = target.get("bleed_stacks")
+    var bleed_time: Variant = target.get("bleed_time")
+    if target_status_label != null:
+        var has_active_bleed := bleed_stacks != null and bleed_time != null and int(bleed_stacks) > 0 and float(bleed_time) > 0.0
+        target_status_label.visible = has_active_bleed
+        target_status_label.text = "نزف ×%d  •  %.1fث" % [int(bleed_stacks), float(bleed_time)] if has_active_bleed else ""
     target_panel.visible = true
 
 func _build_title_screen() -> void:
@@ -210,7 +217,7 @@ func _build_hud() -> void:
     target_panel = PanelContainer.new()
     target_panel.name = "SelectedTargetPanel"
     target_panel.position = Vector2(26.0, 174.0)
-    target_panel.size = Vector2(340.0, 88.0)
+    target_panel.size = Vector2(340.0, 110.0)
     target_panel.visible = false
     target_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.075, 0.045, 0.075, 0.93), Color("#a64d61"), 10))
     hud_overlay.add_child(target_panel)
@@ -229,6 +236,9 @@ func _build_hud() -> void:
     target_column.add_child(target_health_bar)
     target_health_text = _make_label("118 / 118", 14, TEXT_MAIN, false)
     target_column.add_child(target_health_text)
+    target_status_label = _make_label("", 14, Color("#e88c87"), false)
+    target_status_label.visible = false
+    target_column.add_child(target_status_label)
 
     var quest := PanelContainer.new()
     quest.position = Vector2(1174.0, 24.0)
