@@ -980,8 +980,7 @@ func register_companion_killed(companion: CharacterBody3D) -> void:
             fallen_companion_slots.append(slot)
             fallen_companion_slots.sort()
     companions.erase(companion)
-    if hud != null:
-        hud.show_message("سقط أحد حراس سِخت؛ غيّر أمرك واضبط موقعك.", 2.5)
+    _report_progress_autosave("سقط أحد حراس سِخت؛ غيّر أمرك واضبط موقعك.", 3.0)
 
 func register_enemy_killed(enemy: Node3D, is_boss: bool) -> void:
     spawn_ash_shard_drop(enemy.global_position, 5 if is_boss else 1)
