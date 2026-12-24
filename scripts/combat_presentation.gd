@@ -62,13 +62,13 @@ func spawn_parry(world_position: Vector3) -> AnimatedSprite3D:
     sprite.play()
     return sprite
 
-func spawn_damage_number(amount: float, world_position: Vector3, tint: Color = Color("#ffe0a6"), prefix: String = "") -> Label3D:
+func spawn_damage_number(amount: float, world_position: Vector3, tint: Color = Color("#ffe0a6"), prefix: String = "", show_decimal_amount: bool = false) -> Label3D:
     if amount <= 0.0:
         return null
     _damage_number_sequence += 1
     var label := Label3D.new()
     label.name = "CombatDamageNumber_%03d" % _damage_number_sequence
-    label.text = "%s%d" % [prefix, roundi(amount)]
+    label.text = ("%s%.1f" % [prefix, amount]) if show_decimal_amount else ("%s%d" % [prefix, roundi(amount)])
     label.font = DAMAGE_FONT
     label.font_size = 54
     label.pixel_size = 0.0055

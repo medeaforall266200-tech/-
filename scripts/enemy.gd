@@ -160,7 +160,11 @@ func _physics_process(delta: float) -> void:
     if bleed_time <= 0.0:
         bleed_stacks = 0
     if bleed_stacks > 0 and Engine.get_physics_frames() % 20 == 0:
+        var health_before_bleed := health
         health = maxf(0.0, health - float(bleed_stacks) * 0.45)
+        var actual_bleed_damage := health_before_bleed - health
+        if actual_bleed_damage > 0.0 and game_manager.combat_presentation != null:
+            game_manager.combat_presentation.spawn_damage_number(actual_bleed_damage, global_position + Vector3(0.0, 1.95, 0.0), Color("#f07883"), "−", true)
         if health <= 0.0:
             _die()
             return
