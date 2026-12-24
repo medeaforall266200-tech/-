@@ -616,7 +616,8 @@ func cycle_squad_order() -> void:
         if is_instance_valid(companion) and not companion.is_queued_for_deletion():
             companion.on_order_changed(squad_order)
     if hud != null:
-        hud.show_message("أمر حرس سِخت: %s" % SQUAD_ORDER_LABELS[squad_order], 2.0)
+        var message := "أمر حرس سِخت: اهجم على هدف كاين المحدد ضمن 34م، أو الأقرب" if squad_order == 2 else "أمر حرس سِخت: %s" % SQUAD_ORDER_LABELS[squad_order]
+        hud.show_message(message, 2.3 if squad_order == 2 else 2.0)
 
 func get_squad_order_label() -> String:
     return SQUAD_ORDER_LABELS[squad_order]

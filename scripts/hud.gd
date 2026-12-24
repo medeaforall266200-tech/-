@@ -178,7 +178,7 @@ func _build_title_screen() -> void:
     story.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     column.add_child(story)
 
-    var controls := _make_label("الأسهم / زر الفأرة الأيمن: حركة  •  الأيسر: هجوم\nTab الهدف التالي  •  Shift+Tab الهدف السابق\nSpace  قفزة  •  Q  الهلال  •  W  صدّ  •  E  اندفاع\nR  العاصفة  •  T  الحرس: اتبع/اثبت/اهجم  •  V  وضع القتال بالمخيم\nF  تفاعل عند المزار أو البوابة  •  G  إحياء حارس  •  H  حفظ عند المزار", 16, TEXT_MUTED, false)
+    var controls := _make_label("الأسهم / زر الفأرة الأيمن: حركة  •  الأيسر: هجوم\nTab الهدف التالي  •  Shift+Tab الهدف السابق\nSpace  قفزة  •  Q  الهلال  •  W  صدّ  •  E  اندفاع\nR  العاصفة  •  T  الحرس: اتبع/اثبت/اهجم؛ الهجوم يركز هدف كاين\nV  وضع القتال بالمخيم • F  تفاعل • G  إحياء • H  حفظ عند المزار", 15, TEXT_MUTED, false)
     controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     column.add_child(controls)

@@ -135,6 +135,8 @@ func _physics_process(delta: float) -> void:
         hold_marker.visible = false
     var target_range := 34.0 if order == 2 else 10.0
     var target: Node3D = game_manager.get_nearest_enemy_from(global_position, target_range)
+    if order == 2:
+        target = _focused_attack_target(target, target_range)
     var destination := global_position
     var should_move := false
 
@@ -206,6 +208,20 @@ func _hold_order_step(delta: float) -> void:
 func _formation_position() -> Vector3:
     var side := -1.0 if formation_slot == 0 else 1.0
     return leader.global_position + leader.global_basis.x * side * 2.0 + leader.global_basis.z * 2.5
+
+func _focused_attack_target(fallback: Node3D, max_distance: float) -> Node3D:
+    if game_manager == null or leader == null or not is_instance_valid(leader) or int(game_manager.get("squad_order")) != 2:
+        return fallback
+    var selected := leader.get("selected_enemy") as Node3D
+    if selected == null or not is_instance_valid(selected) or selected.is_queued_for_deletion():
+        return fallback
+    var enemy_values: Variant = game_manager.get("enemies")
+    if typeof(enemy_values) != TYPE_ARRAY or not (enemy_values as Array).has(selected):
+        return fallback
+    var health_value: Variant = selected.get("health")
+    if health_value == null or float(health_value) <= 0.0 or global_position.distance_to(selected.global_position) > max_distance:
+        return fallback
+    return selected
 
 func _attack_target(target: Node3D) -> void:
     if attack_timer > 0.0 or not is_instance_valid(target) or target.is_queued_for_deletion():
