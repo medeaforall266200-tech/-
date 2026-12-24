@@ -31,6 +31,7 @@ var target_status_label: Label
 var squad_status_label: Label
 var objective_label: Label
 var objective_progress: Label
+var shrine_hint_label: Label
 var boss_panel: PanelContainer
 var boss_bar: ProgressBar
 var boss_armor_bar: ProgressBar
@@ -84,6 +85,9 @@ func _process(delta: float) -> void:
         else:
             objective_label.text = "المس شظية الختم"
             objective_progress.text = "اقترب من قلب البوابة لإكمال المقدمة.\nشظايا الرماد: %d" % game_manager.ash_shard_count
+    if shrine_hint_label != null:
+        shrine_hint_label.text = game_manager.get_ash_shrine_hint()
+        shrine_hint_label.visible = not shrine_hint_label.text.is_empty()
     if boss_panel != null and game_manager.boss_defeated:
         boss_panel.visible = false
     elif boss_panel != null and game_manager.kill_count >= 3:
@@ -242,7 +246,7 @@ func _build_hud() -> void:
 
     var quest := PanelContainer.new()
     quest.position = Vector2(1174.0, 24.0)
-    quest.size = Vector2(400.0, 164.0)
+    quest.size = Vector2(400.0, 194.0)
     quest.add_theme_stylebox_override("panel", _panel_style(PANEL_COLOR, PANEL_BORDER, 12))
     hud_overlay.add_child(quest)
     var quest_column := VBoxContainer.new()
@@ -255,6 +259,9 @@ func _build_hud() -> void:
     objective_progress = _make_label("حراس الرماد المهزومون: 0 / 3", 17, TEXT_MUTED, false)
     objective_progress.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     quest_column.add_child(objective_progress)
+    shrine_hint_label = _make_label("", 15, GOLD, true)
+    shrine_hint_label.visible = false
+    quest_column.add_child(shrine_hint_label)
 
     boss_panel = PanelContainer.new()
     boss_panel.position = Vector2(580.0, 22.0)
