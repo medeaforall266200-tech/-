@@ -10,6 +10,7 @@ func _initialize() -> void:
     call_deferred("_run")
 
 func _run() -> void:
+    _cleanup_test_files()
     var game := MAIN_SCENE.instantiate() as Node3D
     if game == null:
         _fail("Main scene did not instantiate as Node3D")
@@ -56,6 +57,8 @@ func _run() -> void:
     game.call("handle_interaction")
     _expect(int(game.get("ash_shard_count")) == 0, "A successful shrine exchange should spend exactly three shards")
     _expect(is_equal_approx(player.health, 95.0), "The shrine should restore 35 health when Kain is missing at least that much")
+    var healed_payload: Dictionary = STORE_SCRIPT.new(TEST_SAVE_PATH).call("load_payload")
+    _expect(int(healed_payload.get("ash_shard_count", -1)) == 0 and is_equal_approx(float(healed_payload.get("player_health", 0.0)), 95.0), "A successful F shrine exchange should automatically save the shard and health changes")
 
     game.set("ash_shard_count", 3)
     player.health = player.max_health
@@ -104,10 +107,7 @@ func _fail(message: String) -> void:
     failures.append(message)
 
 func _finish() -> void:
-    for suffix in ["", ".tmp", ".bak"]:
-        var absolute_path := ProjectSettings.globalize_path(TEST_SAVE_PATH + suffix)
-        if FileAccess.file_exists(absolute_path):
-            DirAccess.remove_absolute(absolute_path)
+    _cleanup_test_files()
     if failures.is_empty():
         print("ASH_SHRINE_EXCHANGE_TESTS=PASS")
         quit(0)
@@ -116,3 +116,9 @@ func _finish() -> void:
         push_error(failure)
     print("ASH_SHRINE_EXCHANGE_TESTS=FAIL count=%d" % failures.size())
     quit(1)
+
+func _cleanup_test_files() -> void:
+    for suffix in ["", ".tmp", ".bak"]:
+        var absolute_path := ProjectSettings.globalize_path(TEST_SAVE_PATH + suffix)
+        if FileAccess.file_exists(absolute_path):
+            DirAccess.remove_absolute(absolute_path)
