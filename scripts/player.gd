@@ -397,6 +397,8 @@ func _physics_process(delta: float) -> void:
         _toggle_stance()
     elif Input.is_action_just_pressed("interact"):
         game_manager.handle_interaction()
+    elif Input.is_action_just_pressed("save_checkpoint"):
+        game_manager.save_checkpoint_at_shrine()
     elif Input.is_action_just_pressed("revive_guardian"):
         game_manager.revive_guardian_at_shrine()
 

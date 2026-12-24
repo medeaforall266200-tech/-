@@ -7,6 +7,7 @@ const HUD_SCRIPT = preload("res://scripts/hud.gd")
 const ATMOSPHERE_SCRIPT = preload("res://scripts/ashgate_atmosphere.gd")
 const COMBAT_PRESENTATION_SCRIPT = preload("res://scripts/combat_presentation.gd")
 const SHARD_PICKUP_SCRIPT = preload("res://scripts/ash_shard_pickup.gd")
+const CHECKPOINT_STORE_SCRIPT = preload("res://scripts/checkpoint_store.gd")
 const SQUAD_ORDER_LABELS := ["اتبعني", "اثبت هنا", "اهجم"]
 const SQUAD_SIZE := 2
 const ASH_SHRINE_POSITION := Vector2(-6.0, 27.0)
@@ -36,8 +37,10 @@ var squad_order_cooldown := 0.0
 var ash_shard_count := 0
 var ash_shard_pickups: Array[Node3D] = []
 var ash_shard_sequence := 0
+var checkpoint_store: Object
 
 func _ready() -> void:
+    checkpoint_store = CHECKPOINT_STORE_SCRIPT.new()
     rng.seed = 4182026
     _setup_input()
     _setup_environment()
@@ -113,6 +116,7 @@ func _setup_input() -> void:
     _bind_key("ability_r", KEY_R)
     _bind_key("leap", KEY_SPACE)
     _bind_key("interact", KEY_F)
+    _bind_key("save_checkpoint", KEY_H)
     _bind_key("revive_guardian", KEY_G)
     _bind_key("squad_order", KEY_T)
     _bind_key("target_cycle", KEY_TAB)
@@ -454,6 +458,31 @@ func start_game() -> void:
         hud.show_hud()
         hud.show_message("اخرج من المخيم واتجه إلى بوابة سِخت؛ اهزم الحراس لتفتح ساحة كاسر الختم.", 4.0)
 
+func has_checkpoint() -> bool:
+    if checkpoint_store == null:
+        return false
+    var payload: Dictionary = checkpoint_store.call("load_payload")
+    return _is_valid_checkpoint_data(payload)
+
+func continue_from_checkpoint() -> bool:
+    if game_started or checkpoint_store == null:
+        return false
+    var payload: Dictionary = checkpoint_store.call("load_payload")
+    if not _is_valid_checkpoint_data(payload):
+        if hud != null:
+            hud.show_message("ملف الحفظ غير صالح؛ ابدأ رحلة جديدة.", 2.2)
+        return false
+    _restore_checkpoint_data(payload)
+    game_started = true
+    get_tree().paused = false
+    if hud != null:
+        hud.show_hud()
+        if quest_complete:
+            hud.show_victory()
+        else:
+            hud.show_message("استُعيد تقدمك من مزار الرماد.", 2.3)
+    return true
+
 func toggle_pause() -> void:
     if not game_started:
         return
@@ -498,15 +527,28 @@ func is_player_near_ash_shrine() -> bool:
 func get_ash_shrine_hint() -> String:
     if not is_player_near_ash_shrine():
         return ""
+    var save_hint := "H: حفظ التقدم محلياً"
     if not fallen_companion_slots.is_empty():
         var heal_hint := "F: صحتك كاملة" if player.health >= player.max_health else "F: شفاء حتى 35 (3 شظايا)" if ash_shard_count >= ASH_SHRINE_COST else "F: تحتاج %d شظايا للشفاء" % (ASH_SHRINE_COST - ash_shard_count)
         var revive_hint := "G: إحياء حارس (2 شظايا؛ %d ساقط)" % fallen_companion_slots.size() if ash_shard_count >= ASH_SHRINE_REVIVE_COST else "G: يلزم 2 شظايا للإحياء (%d ساقط)" % fallen_companion_slots.size()
-        return "%s\n%s" % [heal_hint, revive_hint]
+        return "%s\n%s\n%s" % [save_hint, heal_hint, revive_hint]
     if player.health >= player.max_health:
-        return "مزار الرماد: صحتك كاملة"
+        return "%s\nمزار الرماد: صحتك كاملة" % save_hint
     if ash_shard_count < ASH_SHRINE_COST:
-        return "ينقصك %d من الشظايا للشفاء" % (ASH_SHRINE_COST - ash_shard_count)
-    return "F: استبدل 3 شظايا لشفاء 35 صحة"
+        return "%s\nينقصك %d من الشظايا للشفاء" % [save_hint, ASH_SHRINE_COST - ash_shard_count]
+    return "%s\nF: استبدل 3 شظايا لشفاء 35 صحة" % save_hint
+
+func save_checkpoint_at_shrine() -> bool:
+    if not game_started or player == null or not is_instance_valid(player):
+        return false
+    if not is_player_near_ash_shrine():
+        if is_player_in_camp() and hud != null:
+            hud.show_message("اقترب من مزار الرماد للحفظ.", 1.7)
+        return false
+    var saved := _write_checkpoint()
+    if hud != null:
+        hud.show_message("تم حفظ تقدمك محلياً عند مزار الرماد." if saved else "تعذر حفظ التقدم على هذا الجهاز.", 2.0)
+    return saved
 
 func handle_interaction() -> void:
     if not game_started or player == null:
@@ -622,6 +664,276 @@ func get_next_objective_label() -> String:
         return "كاسر الختم"
     return "شظية الختم"
 
+func _write_checkpoint() -> bool:
+    if checkpoint_store == null or player == null or not is_instance_valid(player):
+        return false
+    var enemy_states: Array[Dictionary] = []
+    for enemy_value in enemies:
+        var enemy := enemy_value as Node3D
+        if enemy == null or not is_instance_valid(enemy) or enemy.is_queued_for_deletion() or float(enemy.get("health")) <= 0.0:
+            continue
+        enemy_states.append({
+            "id": enemy.name,
+            "position": _checkpoint_vector_to_array(enemy.global_position),
+            "health": float(enemy.get("health")),
+            "armor": float(enemy.get("armor_gauge")),
+            "phase": int(enemy.get("boss_phase"))
+        })
+    var companion_states: Array[Dictionary] = []
+    for companion_value in companions:
+        var companion := companion_value as CharacterBody3D
+        if companion == null or not is_instance_valid(companion) or companion.is_queued_for_deletion() or companion.health <= 0.0:
+            continue
+        companion_states.append({"slot": companion.formation_slot, "health": companion.health})
+    var pickup_states: Array[Dictionary] = []
+    for pickup_value in ash_shard_pickups:
+        var pickup := pickup_value as Node3D
+        if pickup == null or not is_instance_valid(pickup) or pickup.is_queued_for_deletion():
+            continue
+        pickup_states.append({"amount": maxi(0, int(pickup.get("amount"))), "position": _checkpoint_vector_to_array(pickup.global_position)})
+
+    var payload := {
+        "player_health": clampf(player.health, 1.0, player.max_health),
+        "player_stance": str(player.get("combat_stance")),
+        "kill_count": kill_count,
+        "boss_defeated": boss_defeated,
+        "quest_complete": quest_complete,
+        "ash_shard_count": ash_shard_count,
+        "squad_order": squad_order,
+        "fallen_companion_slots": fallen_companion_slots.duplicate(),
+        "enemies": enemy_states,
+        "companions": companion_states,
+        "shard_pickups": pickup_states
+    }
+    if not _is_valid_checkpoint_data(payload):
+        return false
+    return bool(checkpoint_store.call("save_payload", payload))
+
+func _is_integer_variant(value: Variant) -> bool:
+    if typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT:
+        return false
+    var numeric_value := float(value)
+    return is_finite(numeric_value) and absf(numeric_value - roundf(numeric_value)) < 0.00001
+
+func _is_valid_checkpoint_data(data: Dictionary) -> bool:
+    var required_fields := ["player_health", "player_stance", "kill_count", "boss_defeated", "quest_complete", "ash_shard_count", "squad_order", "fallen_companion_slots", "enemies", "companions", "shard_pickups"]
+    for field in required_fields:
+        if not data.has(field):
+            return false
+    var player_health := float(data.get("player_health", 0.0))
+    var raw_kill_value: Variant = data.get("kill_count", null)
+    var raw_shard_value: Variant = data.get("ash_shard_count", null)
+    var raw_order_value: Variant = data.get("squad_order", null)
+    if not _is_integer_variant(raw_kill_value) or not _is_integer_variant(raw_shard_value) or not _is_integer_variant(raw_order_value):
+        return false
+    var kill_value := int(raw_kill_value)
+    var shard_value := int(raw_shard_value)
+    var order_value := int(raw_order_value)
+    var defeated_value: Variant = data.get("boss_defeated")
+    var complete_value: Variant = data.get("quest_complete")
+    var stance_value := str(data.get("player_stance", ""))
+    if not is_finite(player_health) or player_health < 1.0 or player_health > 100.0 or kill_value < 0 or kill_value > 4 or shard_value < 0 or shard_value > 999999 or order_value < 0 or order_value >= SQUAD_ORDER_LABELS.size():
+        return false
+    if typeof(defeated_value) != TYPE_BOOL or typeof(complete_value) != TYPE_BOOL or not ["raid", "duel"].has(stance_value):
+        return false
+    var boss_is_defeated := bool(defeated_value)
+    if bool(complete_value) and (not boss_is_defeated or kill_value < 3):
+        return false
+
+    var enemy_values: Variant = data.get("enemies")
+    if typeof(enemy_values) != TYPE_ARRAY or (enemy_values as Array).size() > 5:
+        return false
+    var enemy_ids: Dictionary = {}
+    var warden_count := 0
+    var boss_present := false
+    for enemy_value in enemy_values as Array:
+        if typeof(enemy_value) != TYPE_DICTIONARY:
+            return false
+        var state: Dictionary = enemy_value
+        var enemy_id := str(state.get("id", ""))
+        if enemy_ids.has(enemy_id) or not state.has("position") or not state.has("health") or not state.has("armor") or not state.has("phase"):
+            return false
+        var raw_phase: Variant = state.get("phase")
+        if not _is_integer_variant(raw_phase):
+            return false
+        var phase_value := int(raw_phase)
+        var position_value := _checkpoint_vector_from_array(state.get("position"))
+        var health_value := float(state.get("health", 0.0))
+        var armor_value := float(state.get("armor", -1.0))
+        if not is_finite(health_value) or not is_finite(armor_value) or absf(position_value.x) > WORLD_SIZE or absf(position_value.z) > WORLD_SIZE or absf(position_value.y) > 100.0 or health_value <= 0.0 or armor_value < 0.0 or armor_value > 100.0:
+            return false
+        if enemy_id == "Gatebreaker":
+            if boss_is_defeated or health_value > 520.0 or phase_value < 1 or phase_value > 3:
+                return false
+            boss_present = true
+        elif ["Ashbound_00", "Ashbound_01", "Ashbound_02", "Ashbound_03"].has(enemy_id):
+            if health_value > 118.0:
+                return false
+            warden_count += 1
+        else:
+            return false
+        enemy_ids[enemy_id] = true
+    if warden_count != 4 - kill_value or boss_present == boss_is_defeated or (boss_is_defeated and kill_value < 3):
+        return false
+
+    var fallen_value: Variant = data.get("fallen_companion_slots")
+    var companion_values: Variant = data.get("companions")
+    if typeof(fallen_value) != TYPE_ARRAY or typeof(companion_values) != TYPE_ARRAY:
+        return false
+    if (fallen_value as Array).size() > SQUAD_SIZE or (companion_values as Array).size() > SQUAD_SIZE:
+        return false
+    var occupied_slots: Dictionary = {}
+    for slot_value in fallen_value as Array:
+        if not _is_integer_variant(slot_value):
+            return false
+        var slot := int(slot_value)
+        if slot < 0 or slot >= SQUAD_SIZE or occupied_slots.has(slot):
+            return false
+        occupied_slots[slot] = "fallen"
+    for companion_value in companion_values as Array:
+        if typeof(companion_value) != TYPE_DICTIONARY:
+            return false
+        var companion_state: Dictionary = companion_value
+        var raw_slot: Variant = companion_state.get("slot", null)
+        if not companion_state.has("health") or not _is_integer_variant(raw_slot):
+            return false
+        var slot := int(raw_slot)
+        var health_value := float(companion_state.get("health", 0.0))
+        if slot < 0 or slot >= SQUAD_SIZE or occupied_slots.has(slot) or not is_finite(health_value) or health_value <= 0.0 or health_value > 155.0:
+            return false
+        occupied_slots[slot] = "alive"
+    if occupied_slots.size() != SQUAD_SIZE:
+        return false
+
+    var pickup_values: Variant = data.get("shard_pickups")
+    if typeof(pickup_values) != TYPE_ARRAY or (pickup_values as Array).size() > 128:
+        return false
+    for pickup_value in pickup_values as Array:
+        if typeof(pickup_value) != TYPE_DICTIONARY:
+            return false
+        var pickup_state: Dictionary = pickup_value
+        var raw_amount: Variant = pickup_state.get("amount", null)
+        if not _is_integer_variant(raw_amount) or not pickup_state.has("position"):
+            return false
+        var amount := int(raw_amount)
+        var pickup_position := _checkpoint_vector_from_array(pickup_state.get("position"))
+        if amount <= 0 or amount > 50 or absf(pickup_position.x) > WORLD_SIZE or absf(pickup_position.z) > WORLD_SIZE or absf(pickup_position.y) > 100.0:
+            return false
+    return true
+
+func _restore_checkpoint_data(data: Dictionary) -> void:
+    kill_count = int(data["kill_count"])
+    boss_defeated = bool(data["boss_defeated"])
+    quest_complete = bool(data["quest_complete"])
+    boss_intro_shown = kill_count >= 3
+    ash_shard_count = int(data["ash_shard_count"])
+    squad_order = int(data["squad_order"])
+    squad_order_cooldown = 0.0
+    fallen_companion_slots.clear()
+    for slot_value in data["fallen_companion_slots"]:
+        fallen_companion_slots.append(int(slot_value))
+    fallen_companion_slots.sort()
+
+    player.global_position = Vector3(ASH_SHRINE_POSITION.x, ground_height_at(ASH_SHRINE_POSITION.x, ASH_SHRINE_POSITION.y) + 0.1, ASH_SHRINE_POSITION.y)
+    player.velocity = Vector3.ZERO
+    player.health = clampf(float(data["player_health"]), 1.0, player.max_health)
+    player.set("combat_stance", str(data["player_stance"]))
+    player.set("combat_state", 0)
+    player.set("attack_cooldown", 0.0)
+    player.set("q_cooldown", 0.0)
+    player.set("w_cooldown", 0.0)
+    player.set("e_cooldown", 0.0)
+    player.set("r_cooldown", 0.0)
+    player.set("leap_cooldown", 0.0)
+    player.set("stagger_time", 0.0)
+    player.set("respawn_protection_time", 0.0)
+    player.call("_update_respawn_guard_ring")
+    player.call("cancel_click_move")
+    player.call("clear_selected_enemy")
+
+    var enemy_states: Dictionary = {}
+    for state_value in data["enemies"]:
+        var state: Dictionary = state_value
+        enemy_states[str(state["id"])] = state
+    for enemy_value in enemies.duplicate():
+        var enemy := enemy_value as Node3D
+        if enemy == null or not is_instance_valid(enemy):
+            continue
+        if not enemy_states.has(enemy.name):
+            enemies.erase(enemy)
+            enemy.queue_free()
+            continue
+        var state: Dictionary = enemy_states[enemy.name]
+        enemy.global_position = _checkpoint_vector_from_array(state["position"])
+        enemy.set("health", float(state["health"]))
+        enemy.set("bleed_stacks", 0)
+        enemy.set("bleed_time", 0.0)
+        if bool(enemy.get("is_boss")):
+            enemy.set("armor_gauge", float(state["armor"]))
+            enemy.set("boss_phase", int(state["phase"]))
+            enemy.set("boss_state", 0)
+            enemy.set("boss_state_timer", 0.85)
+            enemy.set("stagger_time", 0.0)
+        else:
+            enemy.set("attack_timer", 0.7)
+            enemy.call("_cancel_minion_telegraph")
+
+    var companion_states: Dictionary = {}
+    for state_value in data["companions"]:
+        var state: Dictionary = state_value
+        companion_states[int(state["slot"])] = float(state["health"])
+    for companion_value in companions.duplicate():
+        var companion := companion_value as CharacterBody3D
+        if companion == null or not is_instance_valid(companion):
+            continue
+        var slot: int = int(companion.get("formation_slot"))
+        if not companion_states.has(slot):
+            companions.erase(companion)
+            companion.queue_free()
+            continue
+        var spawn_x := player.global_position.x + (-2.1 if slot == 0 else 2.1)
+        var spawn_z := player.global_position.z + 2.7
+        companion.global_position = Vector3(spawn_x, ground_height_at(spawn_x, spawn_z) + 0.1, spawn_z)
+        companion.velocity = Vector3.ZERO
+        companion.health = float(companion_states[slot])
+        companion.attack_timer = 0.0
+        companion.on_order_changed(squad_order)
+        companion_states.erase(slot)
+    for missing_slot_value in companion_states.keys():
+        var missing_slot := int(missing_slot_value)
+        var restored := CharacterBody3D.new()
+        restored.name = "AshgateSentinel_%02d" % (missing_slot + 1)
+        restored.set_script(ALLY_SCRIPT)
+        restored.configure(self, player, missing_slot)
+        var spawn_x := player.global_position.x + (-2.1 if missing_slot == 0 else 2.1)
+        var spawn_z := player.global_position.z + 2.7
+        restored.position = Vector3(spawn_x, ground_height_at(spawn_x, spawn_z) + 0.1, spawn_z)
+        add_child(restored)
+        companions.append(restored)
+        restored.health = float(companion_states[missing_slot])
+        restored.on_order_changed(squad_order)
+
+    for pickup_value in ash_shard_pickups.duplicate():
+        var pickup := pickup_value as Node3D
+        if pickup != null and is_instance_valid(pickup):
+            pickup.queue_free()
+    ash_shard_pickups.clear()
+    for pickup_value in data["shard_pickups"]:
+        var pickup_state: Dictionary = pickup_value
+        spawn_ash_shard_drop(_checkpoint_vector_from_array(pickup_state["position"]), int(pickup_state["amount"]))
+
+func _checkpoint_vector_to_array(value: Vector3) -> Array[float]:
+    return [value.x, value.y, value.z]
+
+func _checkpoint_vector_from_array(value: Variant) -> Vector3:
+    if typeof(value) != TYPE_ARRAY or (value as Array).size() != 3:
+        return Vector3(INF, INF, INF)
+    var components: Array = value
+    for component in components:
+        if (typeof(component) != TYPE_FLOAT and typeof(component) != TYPE_INT) or not is_finite(float(component)):
+            return Vector3(INF, INF, INF)
+    return Vector3(float(components[0]), float(components[1]), float(components[2]))
+
 func spawn_ash_shard_drop(world_position: Vector3, amount: int = 1) -> Node3D:
     if amount <= 0:
         return null
@@ -675,6 +987,7 @@ func update_quest_completion() -> void:
         return
     if boss_defeated and player.global_position.distance_to(Vector3(0.0, _terrain_height(0.0, -39.2) + 5.8, -39.2)) < 6.0:
         quest_complete = true
+        _write_checkpoint()
         if hud != null:
             hud.show_victory()
 
