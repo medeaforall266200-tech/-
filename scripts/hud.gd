@@ -2,6 +2,7 @@ extends CanvasLayer
 
 const FONT_REGULAR = preload("res://assets/ui/NotoNaskhArabic-Regular.ttf")
 const FONT_BOLD = preload("res://assets/ui/NotoNaskhArabic-Bold.ttf")
+const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const COOLDOWN_TILE_SCRIPT = preload("res://scripts/cooldown_tile.gd")
 const OBJECTIVE_COMPASS_SCRIPT = preload("res://scripts/objective_compass.gd")
 const ICON_ATTACK = preload("res://assets/egypt_art/icons/basic_attack.png")
@@ -34,6 +35,7 @@ var target_panel: PanelContainer
 var target_name_label: Label
 var target_health_bar: ProgressBar
 var target_health_text: Label
+var target_range_label: Label
 var target_status_label: Label
 var squad_status_label: Label
 var objective_label: Label
@@ -129,6 +131,12 @@ func set_target_enemy(target: Node3D) -> void:
     target_health_bar.max_value = maximum_health
     target_health_bar.value = current_health
     target_health_text.text = "%d / %d" % [int(current_health), int(maximum_health)]
+    var target_player := game_manager.get("player") as Node3D if game_manager != null else null
+    if target_range_label != null and target_player != null:
+        var range_to_target: float = target_player.global_position.distance_to(target.global_position)
+        var in_basic_attack_range: bool = range_to_target <= float(PLAYER_SCRIPT.BASIC_ATTACK_RANGE + PLAYER_SCRIPT.BASIC_ATTACK_RANGE_FLOAT_EPSILON)
+        target_range_label.text = "المسافة %.1fم • الضربة الأساسية متاحة" % range_to_target if in_basic_attack_range else "المسافة %.1fم • خارج مدى الضربة" % range_to_target
+        target_range_label.add_theme_color_override("font_color", Color("#a8d9a3") if in_basic_attack_range else Color("#ef988e"))
     var bleed_stacks: Variant = target.get("bleed_stacks")
     var bleed_time: Variant = target.get("bleed_time")
     if target_status_label != null:
@@ -247,7 +255,7 @@ func _build_hud() -> void:
     target_panel = PanelContainer.new()
     target_panel.name = "SelectedTargetPanel"
     target_panel.position = Vector2(26.0, 174.0)
-    target_panel.size = Vector2(340.0, 110.0)
+    target_panel.size = Vector2(340.0, 132.0)
     target_panel.visible = false
     target_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.075, 0.045, 0.075, 0.93), Color("#a64d61"), 10))
     hud_overlay.add_child(target_panel)
@@ -266,6 +274,8 @@ func _build_hud() -> void:
     target_column.add_child(target_health_bar)
     target_health_text = _make_label("118 / 118", 14, TEXT_MAIN, false)
     target_column.add_child(target_health_text)
+    target_range_label = _make_label("المسافة 0.0م • خارج مدى الضربة", 14, Color("#ef988e"), false)
+    target_column.add_child(target_range_label)
     target_status_label = _make_label("", 14, Color("#e88c87"), false)
     target_status_label.visible = false
     target_column.add_child(target_status_label)
