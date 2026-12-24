@@ -93,6 +93,13 @@ func _run() -> void:
         _expect(not bool((hud.get("target_panel") as Control).visible), "Clearing the target should hide the target HUD panel")
     _expect(is_equal_approx(float(nearer_enemy.get("health")), 88.0), "After clearing focus, the same left-click should retain the old nearest-enemy attack behavior")
 
+    for audio_value in game.find_children("*", "AudioStreamPlayer3D", true, false):
+        var audio_player := audio_value as AudioStreamPlayer3D
+        if audio_player != null:
+            audio_player.stop()
+            audio_player.queue_free()
+    for frame_index in range(90):
+        await process_frame
     game.queue_free()
     await process_frame
     _finish()
