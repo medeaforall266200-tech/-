@@ -13,6 +13,7 @@ const LEAP_SPEED := 10.8
 const DASH_SPEED := 24.0
 const CLICK_MOVE_STOP_RADIUS := 0.58
 const CLICK_MOVE_RAY_DISTANCE := 260.0
+const RESPAWN_PROTECTION_SECONDS := 1.8
 
 var game_manager: Node
 var health := 100.0
@@ -42,6 +43,9 @@ var click_move_marker: Node3D
 var click_move_marker_clock := 0.0
 var selected_enemy: Node3D
 var target_marker: Node3D
+var respawn_protection_time := 0.0
+var respawn_guard_ring: MeshInstance3D
+var respawn_guard_material: StandardMaterial3D
 
 func configure(manager: Node) -> void:
     game_manager = manager
@@ -58,7 +62,31 @@ func _ready() -> void:
     _build_direction_indicator()
     _build_click_move_marker()
     _build_target_marker()
+    _build_respawn_guard_ring()
     _play_animation("idle")
+
+func _build_respawn_guard_ring() -> void:
+    respawn_guard_ring = MeshInstance3D.new()
+    respawn_guard_ring.name = "RespawnProtectionRing"
+    var ring_mesh := TorusMesh.new()
+    ring_mesh.inner_radius = 0.56
+    ring_mesh.outer_radius = 0.64
+    ring_mesh.rings = 40
+    ring_mesh.ring_segments = 8
+    respawn_guard_ring.mesh = ring_mesh
+    respawn_guard_ring.position = Vector3(0.0, 1.0, 0.0)
+    respawn_guard_ring.rotation.x = PI * 0.5
+    respawn_guard_ring.visible = false
+    respawn_guard_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    respawn_guard_material = StandardMaterial3D.new()
+    respawn_guard_material.albedo_color = Color(0.55, 0.88, 0.92, 0.68)
+    respawn_guard_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    respawn_guard_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    respawn_guard_material.emission_enabled = true
+    respawn_guard_material.emission = Color("#77d9de")
+    respawn_guard_material.emission_energy_multiplier = 1.1
+    respawn_guard_ring.material_override = respawn_guard_material
+    add_child(respawn_guard_ring)
 
 func _build_direction_indicator() -> void:
     direction_indicator = DIRECTION_INDICATOR_SCRIPT.new()
@@ -282,6 +310,8 @@ func _physics_process(delta: float) -> void:
     e_cooldown = maxf(0.0, e_cooldown - delta)
     r_cooldown = maxf(0.0, r_cooldown - delta)
     leap_cooldown = maxf(0.0, leap_cooldown - delta)
+    respawn_protection_time = maxf(0.0, respawn_protection_time - delta)
+    _update_respawn_guard_ring()
     if direction_indicator != null:
         direction_indicator.set_dash_active(dash_time > 0.0)
     action_animation_time = maxf(0.0, action_animation_time - delta)
@@ -561,6 +591,8 @@ func _show_damage_feedback(target: Node3D, health_before: float, tint: Color, pr
     return actual_damage
 
 func take_damage(amount: float) -> void:
+    if respawn_protection_time > 0.0:
+        return
     if parry_time > 0.0:
         var attacker: Node3D = game_manager.get_nearest_enemy(3.6)
         if attacker != null and attacker.has_method("take_damage"):
@@ -581,8 +613,31 @@ func take_damage(amount: float) -> void:
         health = max_health
         global_position = Vector3(0.0, game_manager.ground_height_at(0.0, 27.0) + 0.15, 27.0)
         velocity = Vector3.ZERO
+        stagger_time = 0.0
+        parry_time = 0.0
+        action_animation_time = 0.0
+        combat_state = CombatState.IDLE
+        cancel_click_move()
+        set_selected_enemy(null)
+        respawn_protection_time = RESPAWN_PROTECTION_SECONDS
+        _update_respawn_guard_ring()
         if game_manager.hud != null:
-            game_manager.hud.show_message("عادت شظية الختم وأنقذتك. حاول من جديد.", 3.0)
+            game_manager.hud.show_message("عادت شظية الختم وأنقذتك. حماية مؤقتة 1.8 ثانية — أعد تموضعك.", 3.0)
+
+func _update_respawn_guard_ring() -> void:
+    if respawn_guard_ring == null or not is_instance_valid(respawn_guard_ring):
+        return
+    var protected := respawn_protection_time > 0.0
+    respawn_guard_ring.visible = protected
+    if not protected:
+        respawn_guard_ring.scale = Vector3.ONE
+        return
+    var elapsed := RESPAWN_PROTECTION_SECONDS - respawn_protection_time
+    var pulse := 1.0 + sin(elapsed * 11.0) * 0.035
+    respawn_guard_ring.scale = Vector3.ONE * pulse
+    var remaining := clampf(respawn_protection_time / RESPAWN_PROTECTION_SECONDS, 0.0, 1.0)
+    respawn_guard_material.albedo_color.a = 0.48 + remaining * 0.24
+    respawn_guard_material.emission_energy_multiplier = 0.75 + remaining * 0.55
 
 func _toggle_stance() -> void:
     if not game_manager.is_player_in_camp():
