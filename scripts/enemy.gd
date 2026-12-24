@@ -30,6 +30,7 @@ var current_animation := ""
 var visual_root: Node3D
 var telegraph_marker: AnimatedSprite3D
 var minion_warning_ring: MeshInstance3D
+var boss_warning_ring: MeshInstance3D
 var minion_telegraph_time := 0.0
 var minion_attack_target: CharacterBody3D
 var minion_attack_center := Vector3.ZERO
@@ -120,27 +121,17 @@ func _create_telegraph() -> void:
         add_child(telegraph_marker)
     else:
         game_manager.add_child(telegraph_marker)
-    if not is_boss:
-        minion_warning_ring = MeshInstance3D.new()
-        minion_warning_ring.name = "MinionStrikeRadiusOutline"
-        var warning_mesh := TorusMesh.new()
-        warning_mesh.inner_radius = MINION_STRIKE_RADIUS - 0.13
-        warning_mesh.outer_radius = MINION_STRIKE_RADIUS
-        warning_mesh.rings = 48
-        warning_mesh.ring_segments = 8
-        minion_warning_ring.mesh = warning_mesh
-        minion_warning_ring.rotation.x = 0.0
-        minion_warning_ring.visible = false
-        minion_warning_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-        var warning_material := StandardMaterial3D.new()
-        warning_material.albedo_color = Color(1.0, 0.28, 0.34, 0.92)
-        warning_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-        warning_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-        warning_material.emission_enabled = true
-        warning_material.emission = Color("#ff334e")
-        warning_material.emission_energy_multiplier = 0.65
-        minion_warning_ring.material_override = warning_material
-        game_manager.add_child(minion_warning_ring)
+    var ring_name := "BossStrikeRadiusOutline" if is_boss else "MinionStrikeRadiusOutline"
+    var ring_radius := 3.35 if is_boss else MINION_STRIKE_RADIUS
+    var ring_tint := Color("#ffd080") if is_boss else Color(1.0, 0.28, 0.34)
+    var ring_emission := Color("#ffd080") if is_boss else Color("#ff334e")
+    var warning_ring := game_manager.combat_presentation.call("make_ground_warning_ring", ring_name, ring_radius, ring_tint, ring_emission) as MeshInstance3D
+    if warning_ring != null:
+        game_manager.add_child(warning_ring)
+        if is_boss:
+            boss_warning_ring = warning_ring
+        else:
+            minion_warning_ring = warning_ring
 
 func _find_animation_player(root: Node) -> AnimationPlayer:
     var found := root.find_children("*", "AnimationPlayer", true, false)
@@ -267,6 +258,8 @@ func _boss_step(delta: float) -> void:
         _play_animation("stagger")
         if telegraph_marker != null:
             telegraph_marker.visible = false
+        if boss_warning_ring != null:
+            boss_warning_ring.visible = false
         _apply_gravity(delta)
         move_and_slide()
         if stagger_time <= 0.0:
@@ -323,15 +316,20 @@ func _begin_boss_telegraph() -> void:
     boss_state_timer = 1.05 if boss_phase == 1 else 0.8
     boss_attack_kind = "gate_slam" if boss_phase == 1 else "ember_sweep"
     boss_attack_origin = player.global_position
+    var warning_radius := 3.35 if boss_phase == 1 else 4.3
+    var warning_tint := Color("#ffd080") if boss_phase == 1 else Color("#ff8a69")
     if telegraph_marker != null:
         telegraph_marker.global_position = Vector3(boss_attack_origin.x, game_manager.ground_height_at(boss_attack_origin.x, boss_attack_origin.z) + 0.06, boss_attack_origin.z)
         telegraph_marker.visible = true
-        var warning_radius := 3.35 if boss_phase == 1 else 4.3
         telegraph_marker.pixel_size = warning_radius * 2.0 / 96.0
-        telegraph_marker.modulate = Color("#ffd080") if boss_phase == 1 else Color("#ff8a69")
+        telegraph_marker.modulate = warning_tint
         telegraph_marker.stop()
         telegraph_marker.frame = 0
         telegraph_marker.play()
+    if boss_warning_ring != null:
+        game_manager.combat_presentation.call("set_ground_warning_ring", boss_warning_ring, warning_radius, warning_tint, warning_tint)
+        boss_warning_ring.global_position = Vector3(boss_attack_origin.x, game_manager.ground_height_at(boss_attack_origin.x, boss_attack_origin.z) + 0.28, boss_attack_origin.z)
+        boss_warning_ring.visible = true
     if game_manager.combat_presentation != null:
         game_manager.combat_presentation.play_sound("darkness", boss_attack_origin, -8.0)
     if game_manager.hud != null:
@@ -343,6 +341,8 @@ func _execute_boss_strike() -> void:
     boss_state_timer = 0.32
     if telegraph_marker != null:
         telegraph_marker.visible = false
+    if boss_warning_ring != null:
+        boss_warning_ring.visible = false
     var radius := 3.35 if boss_phase == 1 else 4.3
     var distance := player.global_position.distance_to(boss_attack_origin)
     if distance <= radius:
@@ -401,6 +401,8 @@ func take_damage(amount: float, source_position: Vector3 = Vector3.ZERO, armor_b
 
 func _die() -> void:
     _cancel_minion_telegraph()
+    if boss_warning_ring != null:
+        boss_warning_ring.visible = false
     if game_manager != null:
         game_manager.register_enemy_killed(self, is_boss)
     queue_free()
