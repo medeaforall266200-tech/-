@@ -58,6 +58,15 @@ func _run() -> void:
     _expect(InputMap.has_action("revive_guardian"), "The G revival action should be registered in the input map")
     _expect(int(game.call("get_fallen_companion_count")) == 2, "Both defeated formation slots should be recorded for recovery")
     _expect(game.get("companions").is_empty(), "Defeated guardians should leave the live companion list")
+    var downed_payload: Dictionary = STORE_SCRIPT.new(TEST_SAVE_PATH).call("load_payload")
+    var saved_downed_slots: Array = downed_payload.get("fallen_companion_slots", [])
+    var saved_living_companions: Array = downed_payload.get("companions", [])
+    _expect(bool(game.call("_is_valid_checkpoint_data", downed_payload)), "A guardian defeat should write a valid local checkpoint")
+    var saved_slots_match := saved_downed_slots.size() == fallen_slots.size()
+    for slot_index in range(mini(saved_downed_slots.size(), fallen_slots.size())):
+        if int(saved_downed_slots[slot_index]) != fallen_slots[slot_index]:
+            saved_slots_match = false
+    _expect(saved_slots_match and saved_living_companions.is_empty(), "The downed checkpoint should preserve both original formation slots")
     var hint := str(game.call("get_ash_shrine_hint"))
     _expect(hint.contains("F:") and hint.contains("G:") and hint.contains("2"), "The shrine prompt should show separate heal and revive actions with costs")
 
@@ -68,7 +77,8 @@ func _run() -> void:
     player.global_position = Vector3(0.0, float(game.call("ground_height_at", 0.0, 27.0)) + 0.1, 27.0)
     game.call("revive_guardian_at_shrine")
     _expect(int(game.get("ash_shard_count")) == 4 and int(game.call("get_fallen_companion_count")) == 2, "Revival must not work outside shrine range")
-    _expect(not FileAccess.file_exists(TEST_SAVE_PATH), "Rejected revival attempts must not create an automatic checkpoint")
+    var after_rejected_revivals: Dictionary = STORE_SCRIPT.new(TEST_SAVE_PATH).call("load_payload")
+    _expect(after_rejected_revivals == downed_payload, "Rejected revival attempts must leave the guardian-down checkpoint unchanged")
 
     player.global_position = _shrine_position(game)
     game.call("revive_guardian_at_shrine")
