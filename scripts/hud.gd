@@ -3,6 +3,7 @@ extends CanvasLayer
 const FONT_REGULAR = preload("res://assets/ui/NotoNaskhArabic-Regular.ttf")
 const FONT_BOLD = preload("res://assets/ui/NotoNaskhArabic-Bold.ttf")
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+const ALLY_GUARDIAN_SCRIPT = preload("res://scripts/ally_guardian.gd")
 const COOLDOWN_TILE_SCRIPT = preload("res://scripts/cooldown_tile.gd")
 const OBJECTIVE_COMPASS_SCRIPT = preload("res://scripts/objective_compass.gd")
 const ICON_ATTACK = preload("res://assets/egypt_art/icons/basic_attack.png")
@@ -38,6 +39,8 @@ var target_health_text: Label
 var target_range_label: Label
 var target_status_label: Label
 var squad_status_label: Label
+var guardian_health_bars: Array[ProgressBar] = []
+var guardian_health_values: Array[Label] = []
 var objective_label: Label
 var objective_progress: Label
 var shrine_hint_label: Label
@@ -83,6 +86,7 @@ func _process(delta: float) -> void:
         set_target_enemy(game_manager.player.selected_enemy)
     if squad_status_label != null:
         squad_status_label.text = "حرس سِخت: %d حي • %d ساقط • الأمر: %s" % [game_manager.companions.size(), game_manager.get_fallen_companion_count(), game_manager.get_squad_order_label()]
+    _update_guardian_health_display()
     if objective_label != null:
         if game_manager.quest_complete:
             objective_label.text = "اكتمل فصل المقدمة"
@@ -231,7 +235,7 @@ func _build_hud() -> void:
 
     var health_panel := PanelContainer.new()
     health_panel.position = Vector2(26.0, 24.0)
-    health_panel.size = Vector2(340.0, 142.0)
+    health_panel.size = Vector2(340.0, 184.0)
     health_panel.add_theme_stylebox_override("panel", _panel_style(PANEL_COLOR, PANEL_BORDER, 12))
     hud_overlay.add_child(health_panel)
     var health_column := VBoxContainer.new()
@@ -252,9 +256,39 @@ func _build_hud() -> void:
     squad_status_label = _make_label("حرس سِخت: 2  •  الأمر: اتبعني", 16, TEXT_MUTED, false)
     health_column.add_child(squad_status_label)
 
+    var guardian_health_row := HBoxContainer.new()
+    guardian_health_row.name = "GuardianHealthStatus"
+    guardian_health_row.add_theme_constant_override("separation", 10)
+    health_column.add_child(guardian_health_row)
+    for slot in range(2):
+        var guardian_card := VBoxContainer.new()
+        guardian_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        guardian_card.add_theme_constant_override("separation", 2)
+        guardian_health_row.add_child(guardian_card)
+        var guardian_heading := HBoxContainer.new()
+        guardian_heading.add_theme_constant_override("separation", 4)
+        guardian_card.add_child(guardian_heading)
+        var guardian_name := _make_label("حارس %d" % (slot + 1), 13, TEXT_MUTED, true)
+        guardian_heading.add_child(guardian_name)
+        var guardian_value := _make_label("155 / 155", 12, TEXT_MAIN, false)
+        guardian_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+        guardian_value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        guardian_heading.add_child(guardian_value)
+        guardian_health_values.append(guardian_value)
+        var guardian_bar := ProgressBar.new()
+        guardian_bar.custom_minimum_size = Vector2(126.0, 8.0)
+        guardian_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        guardian_bar.max_value = float(ALLY_GUARDIAN_SCRIPT.MAX_HEALTH)
+        guardian_bar.value = guardian_bar.max_value
+        guardian_bar.show_percentage = false
+        guardian_bar.add_theme_stylebox_override("background", _panel_style(Color(0.12, 0.1, 0.12, 1.0), Color(0.24, 0.2, 0.2, 1.0), 4))
+        guardian_bar.add_theme_stylebox_override("fill", _panel_style(Color("#438d9c"), Color("#67c7cf"), 4))
+        guardian_card.add_child(guardian_bar)
+        guardian_health_bars.append(guardian_bar)
+
     target_panel = PanelContainer.new()
     target_panel.name = "SelectedTargetPanel"
-    target_panel.position = Vector2(26.0, 174.0)
+    target_panel.position = Vector2(26.0, 216.0)
     target_panel.size = Vector2(340.0, 132.0)
     target_panel.visible = false
     target_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.075, 0.045, 0.075, 0.93), Color("#a64d61"), 10))
@@ -383,6 +417,46 @@ func _build_hud() -> void:
     keybind_content.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     keybind_content.visible = false
     keybind_panel.add_child(keybind_content)
+
+func _update_guardian_health_display() -> void:
+    if game_manager == null or guardian_health_bars.is_empty() or guardian_health_values.is_empty():
+        return
+    var living_by_slot: Dictionary = {}
+    var companions_value: Variant = game_manager.get("companions")
+    if typeof(companions_value) == TYPE_ARRAY:
+        for companion_value in companions_value as Array:
+            var companion := companion_value as CharacterBody3D
+            if companion == null or not is_instance_valid(companion) or companion.is_queued_for_deletion():
+                continue
+            if float(companion.get("health")) > 0.0:
+                living_by_slot[int(companion.get("formation_slot"))] = companion
+    var fallen_slots: Array = []
+    var fallen_value: Variant = game_manager.get("fallen_companion_slots")
+    if typeof(fallen_value) == TYPE_ARRAY:
+        fallen_slots = fallen_value as Array
+    var maximum_health := float(ALLY_GUARDIAN_SCRIPT.MAX_HEALTH)
+    var slot_count := mini(guardian_health_bars.size(), guardian_health_values.size())
+    for slot in range(slot_count):
+        var health_bar := guardian_health_bars[slot]
+        var health_value_label := guardian_health_values[slot]
+        var companion := living_by_slot.get(slot) as CharacterBody3D
+        health_bar.max_value = maximum_health
+        if companion != null:
+            var health_value := clampf(float(companion.get("health")), 0.0, maximum_health)
+            health_bar.value = health_value
+            health_bar.modulate = Color.WHITE
+            health_value_label.text = "%d / %d" % [int(health_value), int(maximum_health)]
+            health_value_label.add_theme_color_override("font_color", Color("#efb47a") if health_value <= maximum_health * 0.3 else TEXT_MAIN)
+        elif fallen_slots.has(slot):
+            health_bar.value = 0.0
+            health_bar.modulate = Color("#98636b")
+            health_value_label.text = "ساقط"
+            health_value_label.add_theme_color_override("font_color", Color("#e58f8b"))
+        else:
+            health_bar.value = 0.0
+            health_bar.modulate = Color("#777983")
+            health_value_label.text = "—"
+            health_value_label.add_theme_color_override("font_color", TEXT_MUTED)
 
 func _skill_tile(key_text: String, action_text: String, tint: Color, source: Object, cooldown_property: String, cooldown_duration: float, icon: Texture2D) -> Control:
     var tile = COOLDOWN_TILE_SCRIPT.new()
