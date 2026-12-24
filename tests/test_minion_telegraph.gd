@@ -81,6 +81,13 @@ func _run() -> void:
     var marked_position := Vector2(marker.global_position.x, marker.global_position.z)
     var player_position := Vector2(player.global_position.x, player.global_position.z)
     _expect(marked_position.distance_to(player_position) < 0.02, "The warning circle should mark the target's ground position")
+    var warning_material := warning_ring.material_override as StandardMaterial3D
+    var initial_glow := warning_material.emission_energy_multiplier if warning_material != null else 0.0
+    for frame_index in range(4):
+        await physics_frame
+    _expect(warning_material != null and warning_material.emission_energy_multiplier > initial_glow, "The minion boundary should brighten as its existing windup advances")
+    _expect(warning_mesh != null and is_equal_approx(warning_mesh.outer_radius, 1.25), "Progressive glow should not change the minion strike radius")
+    _expect(is_equal_approx(float(player.get("health")), 100.0), "The brighter warning should still precede the existing impact window")
 
     player.global_position = Vector3(player_x, float(game.call("ground_height_at", player_x, player_z + 2.0)) + 0.1, player_z + 2.0)
     _expect(await _wait_for_marker(minion, false, 50), "The warning circle should clear when the strike resolves")

@@ -68,6 +68,10 @@ func _run() -> void:
     _expect(Vector2(ring.global_position.x, ring.global_position.z).distance_to(Vector2(origin.x, origin.z)) < 0.01, "The circle should be centered on the actual captured attack origin")
     var first_phase_material := ring.material_override as StandardMaterial3D
     _expect(first_phase_material != null and first_phase_material.emission.is_equal_approx(Color("#ffd080")), "Phase one should use the warm gate-slam warning tint")
+    var phase_one_initial_glow := first_phase_material.emission_energy_multiplier if first_phase_material != null else 0.0
+    boss.call("_physics_process", 0.35)
+    _expect(first_phase_material != null and first_phase_material.emission_energy_multiplier > phase_one_initial_glow, "The phase-one boundary should brighten during its existing windup")
+    _expect(ring.visible and ring_mesh != null and is_equal_approx(ring_mesh.outer_radius, 3.35), "The phase-one glow should not alter the established strike radius")
 
     player.global_position = origin + Vector3(3.6, 0.0, 0.0)
     boss.call("_execute_boss_strike")
@@ -82,6 +86,10 @@ func _run() -> void:
     _expect(ring.visible and ring_mesh != null and is_equal_approx(ring_mesh.outer_radius, 4.3), "Later phases should show the established 4.3 m strike radius")
     _expect(ring_mesh != null and is_equal_approx(ring_mesh.inner_radius, 4.17), "The expanded ring should remain a narrow outline")
     _expect(second_phase_material != null and second_phase_material.emission.is_equal_approx(Color("#ff8a69")), "Later phases should use the distinct ember-sweep warning tint")
+    var later_phase_initial_glow := second_phase_material.emission_energy_multiplier if second_phase_material != null else 0.0
+    boss.call("_physics_process", 0.2)
+    _expect(second_phase_material != null and second_phase_material.emission_energy_multiplier > later_phase_initial_glow, "The later-phase boundary should brighten during its existing windup")
+    _expect(ring.visible and ring_mesh != null and is_equal_approx(ring_mesh.outer_radius, 4.3), "The later-phase glow should preserve the established strike radius")
     var second_origin: Vector3 = boss.get("boss_attack_origin")
     player.global_position = second_origin + Vector3(4.0, 0.0, 0.0)
     boss.call("_execute_boss_strike")
