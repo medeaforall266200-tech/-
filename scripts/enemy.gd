@@ -8,6 +8,8 @@ const MINION_ATTACK_RANGE := 2.1
 const MINION_TELEGRAPH_SECONDS := 0.58
 const MINION_STRIKE_RADIUS := 1.25
 const MINION_COOLDOWN_AFTER_STRIKE := 1.32
+const BOSS_TELEGRAPH_PHASE_ONE_SECONDS := 1.05
+const BOSS_TELEGRAPH_LATER_SECONDS := 0.8
 
 var game_manager: Node
 var player: CharacterBody3D
@@ -209,6 +211,7 @@ func _begin_minion_telegraph(target: CharacterBody3D) -> void:
     if minion_warning_ring != null:
         minion_warning_ring.global_position = minion_attack_center + Vector3(0.0, 0.085, 0.0)
         minion_warning_ring.visible = true
+    _set_warning_ring_progress(minion_warning_ring, MINION_TELEGRAPH_SECONDS, MINION_TELEGRAPH_SECONDS)
     _play_animation("attack")
 
 func _advance_minion_telegraph(delta: float) -> void:
@@ -224,6 +227,7 @@ func _advance_minion_telegraph(delta: float) -> void:
     velocity.z = move_toward(velocity.z, 0.0, 18.0 * delta)
     _play_animation("attack")
     minion_telegraph_time = maxf(0.0, minion_telegraph_time - delta)
+    _set_warning_ring_progress(minion_warning_ring, minion_telegraph_time, MINION_TELEGRAPH_SECONDS)
     if minion_telegraph_time <= 0.0:
         _execute_minion_strike()
 
@@ -291,6 +295,7 @@ func _boss_step(delta: float) -> void:
             velocity.x = move_toward(velocity.x, 0.0, 18.0 * delta)
             velocity.z = move_toward(velocity.z, 0.0, 18.0 * delta)
             _play_animation("attack")
+            _set_warning_ring_progress(boss_warning_ring, boss_state_timer, _boss_telegraph_duration())
             if boss_state_timer <= 0.0:
                 _execute_boss_strike()
         BossState.STRIKE:
@@ -313,7 +318,7 @@ func _boss_step(delta: float) -> void:
 
 func _begin_boss_telegraph() -> void:
     boss_state = BossState.TELEGRAPH
-    boss_state_timer = 1.05 if boss_phase == 1 else 0.8
+    boss_state_timer = _boss_telegraph_duration()
     boss_attack_kind = "gate_slam" if boss_phase == 1 else "ember_sweep"
     boss_attack_origin = player.global_position
     var warning_radius := 3.35 if boss_phase == 1 else 4.3
@@ -330,11 +335,21 @@ func _begin_boss_telegraph() -> void:
         game_manager.combat_presentation.call("set_ground_warning_ring", boss_warning_ring, warning_radius, warning_tint, warning_tint)
         boss_warning_ring.global_position = Vector3(boss_attack_origin.x, game_manager.ground_height_at(boss_attack_origin.x, boss_attack_origin.z) + 0.28, boss_attack_origin.z)
         boss_warning_ring.visible = true
+        _set_warning_ring_progress(boss_warning_ring, boss_state_timer, boss_state_timer)
     if game_manager.combat_presentation != null:
         game_manager.combat_presentation.play_sound("darkness", boss_attack_origin, -8.0)
     if game_manager.hud != null:
         var warning := "الزعيم يهيّئ ضربة بوابة — اخرج من الدائرة أو صدّها!" if boss_phase == 1 else "توهج الرماد: دائرة واسعة على الأرض، تحرّك الآن!"
         game_manager.hud.show_message(warning, boss_state_timer)
+
+func _boss_telegraph_duration() -> float:
+    return BOSS_TELEGRAPH_PHASE_ONE_SECONDS if boss_phase == 1 else BOSS_TELEGRAPH_LATER_SECONDS
+
+func _set_warning_ring_progress(ring: MeshInstance3D, remaining: float, duration: float) -> void:
+    if game_manager == null or game_manager.combat_presentation == null:
+        return
+    var progress := 1.0 - clampf(remaining / maxf(duration, 0.001), 0.0, 1.0)
+    game_manager.combat_presentation.call("set_ground_warning_progress", ring, progress)
 
 func _execute_boss_strike() -> void:
     boss_state = BossState.STRIKE

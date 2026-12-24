@@ -138,6 +138,16 @@ func set_ground_warning_ring(ring: MeshInstance3D, radius: float, tint: Color, e
     if warning_material != null:
         warning_material.albedo_color = Color(tint.r, tint.g, tint.b, 0.92)
         warning_material.emission = emission_tint
+        warning_material.emission_energy_multiplier = 0.65
+
+func set_ground_warning_progress(ring: MeshInstance3D, progress: float) -> void:
+    if ring == null or not is_instance_valid(ring):
+        return
+    var warning_material := ring.material_override as StandardMaterial3D
+    if warning_material == null:
+        return
+    var progress_ratio := clampf(progress, 0.0, 1.0)
+    warning_material.emission_energy_multiplier = lerpf(0.65, 1.8, progress_ratio)
 
 func spawn_dash_afterimage(source_visual_root: Node3D, trail_direction: Vector3) -> Node3D:
     if source_visual_root == null or not is_instance_valid(source_visual_root):
